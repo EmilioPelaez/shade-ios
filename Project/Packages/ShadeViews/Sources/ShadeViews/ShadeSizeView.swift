@@ -10,95 +10,81 @@ public struct ShadeSizeView: View {
 
 	public var body: some View {
 		Canvas { context, size in
-			let center = CGPoint(x: size.width / 2, y: size.height / 2)
-			let minDimension = min(size.width, size.height)
-			let squareSize = minDimension / 3
-			let scale: CGFloat = minDimension / 6
+			let metrics = Metrics(size: size)
 
-			// Shadow translation
-			let shadowTranslation = CGPoint(
-				x: shadeSize.easting * scale,
-				y: -shadeSize.northing * scale
-			)
-
-			// Post corners
-			let halfSize = squareSize / 2
-			let postCorners = [
-				CGPoint(x: center.x - halfSize, y: center.y - halfSize), // top-left
-				CGPoint(x: center.x + halfSize, y: center.y - halfSize), // top-right
-				CGPoint(x: center.x + halfSize, y: center.y + halfSize), // bottom-right
-				CGPoint(x: center.x - halfSize, y: center.y + halfSize)  // bottom-left
-			]
-
-			// Shadow corners (translated)
-			let shadowCorners = postCorners.map { point in
-				CGPoint(x: point.x + shadowTranslation.x, y: point.y + shadowTranslation.y)
-			}
-
-			// Combine all points and compute convex hull
-			let allPoints = postCorners + shadowCorners
-			let hullPoints = convexHull(allPoints)
-
-			// Main shadow path - draw convex hull
-			var shadowPath = Path()
-			if !hullPoints.isEmpty {
-				shadowPath.move(to: hullPoints[0])
-				for point in hullPoints.dropFirst() {
-					shadowPath.addLine(to: point)
-				}
-				shadowPath.closeSubpath()
-
-				context.fill(
-					shadowPath,
-					with: .color(.gray.opacity(0.3))
-				)
-			}
-
-			// Post (solid blue square in center)
-			let postRect = CGRect(
-				x: center.x - squareSize / 2,
-				y: center.y - squareSize / 2,
-				width: squareSize,
-				height: squareSize
+			context.fill(
+				shadowPath(for: metrics),
+				with: .color(.gray.opacity(0.3))
 			)
 			context.fill(
-				Path(roundedRect: postRect, cornerRadius: 2),
+				postPath(for: metrics),
 				with: .color(.blue)
 			)
 		}
 	}
 
-	private func convexHull(_ points: [CGPoint]) -> [CGPoint] {
-		guard points.count > 2 else { return points }
-
-		let sorted = points.sorted { a, b in
-			a.x == b.x ? a.y < b.y : a.x < b.x
+	/// The post, plus the same square translated by the shadow offset, wrapped in
+	/// their convex hull — the silhouette an extruded post casts on the ground.
+	private func shadowPath(for metrics: Metrics) -> Path {
+		let translation = CGPoint(
+			x: shadeSize.easting * metrics.scale,
+			y: -shadeSize.northing * metrics.scale
+		)
+		let postCorners = metrics.postCorners
+		let shadowCorners = postCorners.map {
+			CGPoint(x: $0.x + translation.x, y: $0.y + translation.y)
 		}
 
-		var lower: [CGPoint] = []
-		for point in sorted {
-			while lower.count >= 2 && cross(lower[lower.count - 2], lower[lower.count - 1], point) <= 0 {
-				lower.removeLast()
-			}
-			lower.append(point)
+		let hull = (postCorners + shadowCorners).convexHull
+		guard let first = hull.first else { return Path() }
+
+		var path = Path()
+		path.move(to: first)
+		for point in hull.dropFirst() {
+			path.addLine(to: point)
 		}
+		path.closeSubpath()
 
-		var upper: [CGPoint] = []
-		for point in sorted.reversed() {
-			while upper.count >= 2 && cross(upper[upper.count - 2], upper[upper.count - 1], point) <= 0 {
-				upper.removeLast()
-			}
-			upper.append(point)
-		}
-
-		lower.removeLast()
-		upper.removeLast()
-
-		return lower + upper
+		return path
 	}
 
-	private func cross(_ o: CGPoint, _ a: CGPoint, _ b: CGPoint) -> Double {
-		return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+	private func postPath(for metrics: Metrics) -> Path {
+		Path(roundedRect: metrics.postRect, cornerRadius: 2)
+	}
+}
+
+private extension ShadeSizeView {
+	/// Canvas-relative geometry, derived once per draw.
+	struct Metrics {
+		let center: CGPoint
+		let squareSize: CGFloat
+		let scale: CGFloat
+
+		init(size: CGSize) {
+			let minDimension = min(size.width, size.height)
+			center = CGPoint(x: size.width / 2, y: size.height / 2)
+			squareSize = minDimension / 3
+			scale = minDimension / 6
+		}
+
+		var postRect: CGRect {
+			CGRect(
+				x: center.x - squareSize / 2,
+				y: center.y - squareSize / 2,
+				width: squareSize,
+				height: squareSize
+			)
+		}
+
+		var postCorners: [CGPoint] {
+			let rect = postRect
+			return [
+				CGPoint(x: rect.minX, y: rect.minY),
+				CGPoint(x: rect.maxX, y: rect.minY),
+				CGPoint(x: rect.maxX, y: rect.maxY),
+				CGPoint(x: rect.minX, y: rect.maxY),
+			]
+		}
 	}
 }
 

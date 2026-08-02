@@ -29,21 +29,23 @@ public struct ShadeSizeScreen: View {
 	}
 
 	public var body: some View {
-		ZStack {
-			TimeOfDayBackground(solarPosition: solarPosition)
-				.animation(.easeInOut(duration: 0.3), value: solarPosition)
+		NavigationStack {
+			ZStack {
+				TimeOfDayBackground(solarPosition: solarPosition)
+					.animation(.easeInOut(duration: 0.3), value: solarPosition)
 
-			VStack(spacing: 0) {
-				Spacer()
-				ShadeSizeView(shadeSize: shadeSize)
-				Spacer()
+				VStack(spacing: 0) {
+					Spacer()
+					ShadeSizeView(shadeSize: shadeSize)
+					Spacer()
+				}
 			}
-		}
-		.toolbar {
-			ToolbarItemGroup(placement: .bottomBar) {
-				datePickerButton
-				Spacer()
-				timePickerButton
+			.toolbar {
+				ToolbarItemGroup(placement: .bottomBar) {
+					datePickerButton
+					Spacer()
+					timePickerButton
+				}
 			}
 		}
 	}
@@ -83,4 +85,5 @@ public struct ShadeSizeScreen: View {
 
 #Preview {
 	ShadeSizeScreen()
+		.environment(\.location, CLLocation(latitude: 51.5074, longitude: -0.1278))
 }

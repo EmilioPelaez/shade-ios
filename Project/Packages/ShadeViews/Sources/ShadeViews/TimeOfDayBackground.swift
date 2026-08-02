@@ -1,6 +1,5 @@
 import SwiftUI
 import Models
-import Logic
 
 public struct TimeOfDayBackground: View {
 	let solarPosition: SolarPosition?

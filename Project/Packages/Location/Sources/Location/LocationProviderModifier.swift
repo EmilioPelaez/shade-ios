@@ -1,12 +1,14 @@
 import SwiftUI
 
 struct LocationProviderViewModifier: ViewModifier {
-	@StateObject var locationManager = LocationManager()
+	@State private var locationManager = LocationManager()
 
 	func body(content: Content) -> some View {
 		content
-			.onAppear(perform: locationManager.requestAuthorization)
-			.onAppear(perform: locationManager.start)
+			.onAppear {
+				locationManager.requestAuthorization()
+				locationManager.start()
+			}
 			.onDisappear(perform: locationManager.stop)
 			.environment(\.location, locationManager.location)
 	}

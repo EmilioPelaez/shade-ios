@@ -1,10 +1,11 @@
-import Combine
 import CoreLocation
+import Observation
 
 @MainActor
-public class LocationManager: NSObject, ObservableObject {
+@Observable
+public class LocationManager: NSObject {
 
-	@Published public private(set) var location: CLLocation?
+	public private(set) var location: CLLocation?
 
 	let locationManager = CLLocationManager()
 
