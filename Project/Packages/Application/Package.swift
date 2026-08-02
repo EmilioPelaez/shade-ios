@@ -7,7 +7,10 @@ import PackageDescription
 let name = "Application"
 let localPackages: [String] = [
 	"Logic",
+	"Models",
 	"ShadeViews",
+	"Location",
+	"Middleware",
 ]
 let remotePackages = [
 	RemotePackage("https://github.com/EmilioPelaez/HierarchyResponder", .version("1.0.0")),

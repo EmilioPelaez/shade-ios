@@ -1,6 +1,7 @@
 import Combine
 import CoreLocation
 
+@MainActor
 public class LocationManager: NSObject, ObservableObject {
 
 	@Published public private(set) var location: CLLocation?
@@ -31,10 +32,10 @@ public class LocationManager: NSObject, ObservableObject {
 }
 
 extension LocationManager: CLLocationManagerDelegate {
-	public func locationManager(_: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+	nonisolated public func locationManager(_: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
 		guard let lastLocation = locations.last else { return }
-		DispatchQueue.main.async { [self] in
-			location = lastLocation
+		Task { @MainActor [self] in
+			self.location = lastLocation
 		}
 	}
 }

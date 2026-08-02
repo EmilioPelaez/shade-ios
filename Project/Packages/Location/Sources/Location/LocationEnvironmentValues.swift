@@ -2,7 +2,7 @@ import CoreLocation
 import SwiftUI
 
 struct LocationEnvironmentKey: EnvironmentKey {
-	static var defaultValue: CLLocation?
+	nonisolated(unsafe) static var defaultValue: CLLocation?
 }
 
 public extension EnvironmentValues {

@@ -14,6 +14,8 @@
 		BCD198BB301F781E00582962 /* Shade.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Shade.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		BCFCC8AF301F7A110075BF18 /* HierarchyResponderExample.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = HierarchyResponderExample.xcodeproj; sourceTree = "<group>"; };
 		BCFCC8DD301F7A110075BF18 /* HierarchyResponderTests.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = HierarchyResponderTests.xcodeproj; sourceTree = "<group>"; };
+		BCFCE54B301F8DF50075BF18 /* HierarchyResponderExample.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = HierarchyResponderExample.xcodeproj; sourceTree = "<group>"; };
+		BCFCE579301F8DF50075BF18 /* HierarchyResponderTests.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = HierarchyResponderTests.xcodeproj; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -45,6 +47,7 @@
 				BCD198BD301F781E00582962 /* Shade */,
 				BCFCC864301F79C00075BF18 /* Packages */,
 				BCD198BC301F781E00582962 /* Products */,
+				BCFCD76C301F8DF50075BF18 /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
@@ -64,6 +67,29 @@
 			sourceTree = "<group>";
 		};
 		BCFCC8EC301F7A110075BF18 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		BCFCD76C301F8DF50075BF18 /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				BCFCC8AF301F7A110075BF18 /* HierarchyResponderExample.xcodeproj */,
+				BCFCC8DD301F7A110075BF18 /* HierarchyResponderTests.xcodeproj */,
+			);
+			name = "Recovered References";
+			sourceTree = "<group>";
+		};
+		BCFCE5C2301F8DF50075BF18 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		BCFCE5C4301F8DF50075BF18 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 			);
@@ -128,6 +154,14 @@
 				{
 					ProductGroup = BCFCC8EA301F7A110075BF18 /* Products */;
 					ProjectRef = BCFCC8AF301F7A110075BF18 /* HierarchyResponderExample.xcodeproj */;
+				},
+				{
+					ProductGroup = BCFCE5C4301F8DF50075BF18 /* Products */;
+					ProjectRef = BCFCE54B301F8DF50075BF18 /* HierarchyResponderExample.xcodeproj */;
+				},
+				{
+					ProductGroup = BCFCE5C2301F8DF50075BF18 /* Products */;
+					ProjectRef = BCFCE579301F8DF50075BF18 /* HierarchyResponderTests.xcodeproj */;
 				},
 				{
 					ProductGroup = BCFCC8EC301F7A110075BF18 /* Products */;

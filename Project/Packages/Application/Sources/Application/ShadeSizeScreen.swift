@@ -9,6 +9,8 @@ public struct ShadeSizeScreen: View {
 	@State private var shadeSize: ShadeSize = ShadeSize(northing: -1.5, easting: -0.8)
 	@State private var selectedDate = Date()
 	@State private var solarPosition: SolarPosition?
+	@State private var showDatePicker = false
+	@State private var showTimePicker = false
 	@Environment(\.location) var location
 
 	public init() {}
@@ -25,20 +27,39 @@ public struct ShadeSizeScreen: View {
 		}
 		.toolbar {
 			ToolbarItemGroup(placement: .bottomBar) {
-				DatePicker("", selection: $selectedDate, displayedComponents: [.date])
-					.datePickerStyle(.compact)
-					.onChange(of: selectedDate) { _ in
-						updateShadow()
-					}
+				Button {
+					showDatePicker = true
+				} label: {
+					Text(selectedDate.formatted(date: .abbreviated, time: .omitted))
+				}
+				.popover(isPresented: $showDatePicker) {
+					DatePicker("Date", selection: $selectedDate, displayedComponents: [.date])
+						.datePickerStyle(.graphical)
+						.labelsHidden()
+						.frame(width: 320)
+						.padding()
+						.presentationCompactAdaptation(.popover)
+				}
 
 				Spacer()
 
-				DatePicker("", selection: $selectedDate, displayedComponents: [.hourAndMinute])
-					.datePickerStyle(.compact)
-					.onChange(of: selectedDate) { _ in
-						updateShadow()
-					}
+				Button {
+					showTimePicker = true
+				} label: {
+					Text(selectedDate.formatted(date: .omitted, time: .shortened))
+				}
+				.popover(isPresented: $showTimePicker) {
+					DatePicker("Time", selection: $selectedDate, displayedComponents: [.hourAndMinute])
+						.datePickerStyle(.wheel)
+						.labelsHidden()
+						.frame(width: 240)
+						.padding()
+						.presentationCompactAdaptation(.popover)
+				}
 			}
+		}
+		.onChange(of: selectedDate) { _ in
+			updateShadow()
 		}
 		.onAppear {
 			updateShadow()
