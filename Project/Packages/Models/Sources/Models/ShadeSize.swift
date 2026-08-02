@@ -1,6 +1,6 @@
 import Foundation
 
-public struct ShadeSize {
+public struct ShadeSize: Sendable {
 	public let northing: Double
 	public let easting: Double
 

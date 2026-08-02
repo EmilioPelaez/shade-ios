@@ -3,20 +3,31 @@ import Models
 
 /// The sky behind the shadow, drawn as a vertical gradient between two moments
 /// so the transition through dawn or dusk reads as a sweep rather than a wash.
-public struct TimeOfDayBackground: View {
-	let top: SolarPosition
-	let bottom: SolarPosition
+public struct TimeOfDayBackground: View, Animatable {
+	var topElevation: Double
+	var bottomElevation: Double
 
 	public init(top: SolarPosition, bottom: SolarPosition) {
-		self.top = top
-		self.bottom = bottom
+		topElevation = top.elevation
+		bottomElevation = bottom.elevation
+	}
+
+	/// `LinearGradient` isn't animatable, so interpolating it directly does
+	/// nothing. Interpolating the two sun elevations instead — and deriving the
+	/// colors from them each frame — gives an actual crossfade.
+	public nonisolated var animatableData: AnimatablePair<Double, Double> {
+		get { AnimatablePair(topElevation, bottomElevation) }
+		set {
+			topElevation = newValue.first
+			bottomElevation = newValue.second
+		}
 	}
 
 	public var body: some View {
 		LinearGradient(
 			colors: [
-				SunIntensity.backgroundColor(for: top),
-				SunIntensity.backgroundColor(for: bottom),
+				SunIntensity.backgroundColor(forElevation: topElevation),
+				SunIntensity.backgroundColor(forElevation: bottomElevation),
 			],
 			startPoint: .top,
 			endPoint: .bottom

@@ -16,13 +16,18 @@ public struct ShadeSizeScreen: View {
 	static let degreesPerPoint = 0.5
 
 	/// Whether the screen is tracking the current time rather than a chosen one.
-	@State private var isNow = true
-	/// The date shown once the user has picked one; ignored while `isNow`.
-	@State private var pickedDate = Date()
+	@AppStorage(UserDefaults.Key.IsNow) private var isNow = true
 	/// Whether the screen is following the device's location rather than a chosen one.
-	@State private var isHere = true
+	@AppStorage(UserDefaults.Key.IsHere) private var isHere = true
+	/// The date shown once the user has picked one; ignored while `isNow`.
+	@AppStorage(UserDefaults.Key.PickedDate) private var pickedDateInterval = Date.now.timeIntervalSince1970
 	/// The coordinate shown once the user has picked one; ignored while `isHere`.
-	@State private var pickedCoordinate = ShadeSizeScreen.fallbackCoordinate
+	@AppStorage(UserDefaults.Key.PickedLatitude) private var pickedLatitude = ShadeSizeScreen.fallbackCoordinate.latitude
+	@AppStorage(UserDefaults.Key.PickedLongitude) private var pickedLongitude = ShadeSizeScreen.fallbackCoordinate.longitude
+	/// Written at the end of a drag rather than during it, so a rotation doesn't
+	/// hit `UserDefaults` on every frame.
+	@AppStorage(UserDefaults.Key.RotationDegrees) private var storedRotationDegrees = 0.0
+
 	/// How far the post is turned, dragged horizontally by the user.
 	@State private var rotation: Angle = .zero
 	/// Where `rotation` stood when the current drag began.
@@ -39,6 +44,37 @@ public struct ShadeSizeScreen: View {
 		return location?.coordinate ?? Self.fallbackCoordinate
 	}
 
+	var pickedDate: Date {
+		get { Date(timeIntervalSince1970: pickedDateInterval) }
+		nonmutating set { pickedDateInterval = newValue.timeIntervalSince1970 }
+	}
+
+	var pickedCoordinate: CLLocationCoordinate2D {
+		get { CLLocationCoordinate2D(latitude: pickedLatitude, longitude: pickedLongitude) }
+		nonmutating set {
+			pickedLatitude = newValue.latitude
+			pickedLongitude = newValue.longitude
+		}
+	}
+
+	// The pickers need bindings, which the stored representations can't vend directly.
+
+	var pickedDateBinding: Binding<Date> {
+		Binding(get: { pickedDate }, set: { pickedDate = $0 })
+	}
+
+	var pickedCoordinateBinding: Binding<CLLocationCoordinate2D> {
+		Binding(
+			get: { pickedCoordinate },
+			set: { newValue in
+				pickedCoordinate = newValue
+				// Choosing on the map is what commits to a fixed location. Opening
+				// the picker and dismissing it without choosing leaves Here alone.
+				isHere = false
+			}
+		)
+	}
+
 	func solarPosition(at date: Date) -> SolarPosition {
 		ShadeCalculator.calculateSolarPosition(location: coordinate, date: date)
 	}
@@ -46,12 +82,18 @@ public struct ShadeSizeScreen: View {
 	/// Horizontal dragging spins the post. Only the drag's width is used, so a
 	/// vertical wander doesn't tilt anything, and north stays put.
 	var rotationDrag: some Gesture {
-		DragGesture()
+		// `minimumDistance: 0` removes the default ten point dead zone, which
+		// otherwise swallows the start of the drag and then jumps to catch up.
+		DragGesture(minimumDistance: 0)
 			.onChanged { value in
 				rotation = rotationAtDragStart + .degrees(value.translation.width * Self.degreesPerPoint)
 			}
 			.onEnded { _ in
+				// Folded into (-180, 180] so repeated drags can't accumulate whole
+				// turns that the reset would then have to unwind one by one.
+				rotation = .degrees(rotation.degrees.wrappedToHalfTurn)
 				rotationAtDragStart = rotation
+				storedRotationDegrees = rotation.degrees
 			}
 	}
 
@@ -61,6 +103,12 @@ public struct ShadeSizeScreen: View {
 			rotation = .zero
 		}
 		rotationAtDragStart = .zero
+		storedRotationDegrees = 0
+	}
+
+	private func restoreRotation() {
+		rotation = .degrees(storedRotationDegrees)
+		rotationAtDragStart = rotation
 	}
 
 	public var body: some View {
@@ -78,11 +126,12 @@ public struct ShadeSizeScreen: View {
 		.sheet(isPresented: $showLocationPicker) {
 			locationPickerSheet
 		}
+		.onAppear(perform: restoreRotation)
 	}
 
 	var locationPickerSheet: some View {
 		NavigationStack {
-			LocationPickerView(coordinate: $pickedCoordinate)
+			LocationPickerView(coordinate: pickedCoordinateBinding)
 				.navigationTitle("Location")
 				.navigationBarTitleDisplayMode(.inline)
 				.safeAreaInset(edge: .bottom) {
@@ -128,11 +177,16 @@ public struct ShadeSizeScreen: View {
 		}
 		.contentShape(Rectangle())
 		.onTapGesture(count: 2, perform: resetRotation)
-		.gesture(rotationDrag)
+		// Simultaneous, so the drag doesn't have to wait for the double tap to be
+		// ruled out before it starts tracking.
+		.simultaneousGesture(rotationDrag)
 		.overlay(alignment: .topTrailing) {
 			NorthIndicatorView()
 				.paddingLarge()
 				.paddingMedium(.horizontal)
+				// Applied after the gestures above, so without this it would sit on
+				// top of them and swallow drags started in this corner.
+				.allowsHitTesting(false)
 		}
 		.safeAreaInset(edge: .bottom) {
 			controls(for: date)
@@ -180,7 +234,8 @@ public struct ShadeSizeScreen: View {
 
 	var locationPickerButton: some View {
 		Button {
-			stopFollowingHere()
+			// Seed the map where we're currently showing, without leaving Here mode.
+			pickedCoordinate = coordinate
 			showLocationPicker = true
 		} label: {
 			Label(isHere ? "Select Location" : "Selected Location", systemImage: "mappin")
@@ -197,7 +252,7 @@ public struct ShadeSizeScreen: View {
 		}
 		.buttonStyle(.control())
 		.popover(isPresented: $showDatePicker) {
-			DatePicker("Date", selection: $pickedDate, displayedComponents: [.date])
+			DatePicker("Date", selection: pickedDateBinding, displayedComponents: [.date])
 				.datePickerStyle(.graphical)
 				.labelsHidden()
 				.frame(width: 320)
@@ -215,7 +270,7 @@ public struct ShadeSizeScreen: View {
 		}
 		.buttonStyle(.control())
 		.popover(isPresented: $showTimePicker) {
-			DatePicker("Time", selection: $pickedDate, displayedComponents: [.hourAndMinute])
+			DatePicker("Time", selection: pickedDateBinding, displayedComponents: [.hourAndMinute])
 				.datePickerStyle(.wheel)
 				.labelsHidden()
 				.frame(width: 240)
@@ -232,13 +287,6 @@ public struct ShadeSizeScreen: View {
 		isNow = false
 	}
 
-	/// The location equivalent of `stopTrackingNow(from:)`: seeds the picker with
-	/// wherever the map is currently centred before it takes over.
-	private func stopFollowingHere() {
-		guard isHere else { return }
-		pickedCoordinate = coordinate
-		isHere = false
-	}
 }
 
 #Preview {

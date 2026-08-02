@@ -22,9 +22,13 @@ public struct NorthIndicatorView: View {
 				.fill(.red)
 				.frame(width: arrowWidth, height: arrowHeight)
 		}
+		// Without this the badge reads as the bare letter "N" and the arrow, being
+		// a Shape, isn't announced at all.
+		.accessibilityElement(children: .ignore)
+		.accessibilityLabel("North")
 	}
 
-	var northBadge: some View {
+	private var northBadge: some View {
 		Text("N")
 			.font(.footnote.weight(.bold))
 			.foregroundStyle(.black)

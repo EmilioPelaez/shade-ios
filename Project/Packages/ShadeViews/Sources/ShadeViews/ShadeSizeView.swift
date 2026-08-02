@@ -1,7 +1,7 @@
 import SwiftUI
 import Models
 
-public struct ShadeSizeView: View, @MainActor Animatable {
+public struct ShadeSizeView: View, Animatable {
 	var shadeSize: ShadeSize
 	/// How far the post is turned about its own axis. The shadow's direction is set
 	/// by the sun, so this changes the silhouette without moving where it falls.
@@ -15,7 +15,7 @@ public struct ShadeSizeView: View, @MainActor Animatable {
 	/// A `Canvas` redraws rather than interpolating, so everything that should
 	/// animate — the shadow's extent and the post's own rotation — has to be handed
 	/// to SwiftUI explicitly.
-	public var animatableData: AnimatablePair<AnimatablePair<Double, Double>, Double> {
+	public nonisolated var animatableData: AnimatablePair<AnimatablePair<Double, Double>, Double> {
 		get {
 			AnimatablePair(
 				AnimatablePair(shadeSize.northing, shadeSize.easting),

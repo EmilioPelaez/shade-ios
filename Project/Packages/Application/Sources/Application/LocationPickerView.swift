@@ -1,5 +1,6 @@
 import SwiftUI
 import MapKit
+import UIToolKit
 
 /// Picks a coordinate by tapping the map. `MapReader` converts the tap location
 /// into a coordinate, so no UIKit bridging or custom gesture handling is needed.
@@ -23,20 +24,43 @@ struct LocationPickerView: View {
 	var body: some View {
 		MapReader { proxy in
 			Map(position: $camera) {
-				Annotation("", coordinate: coordinate) {
+				Annotation("Selected location", coordinate: coordinate) {
 					Image(systemName: "mappin.circle.fill")
 						.font(.title)
 						.foregroundStyle(.red)
+						.accessibilityHidden(true)
 				}
 			}
+			.mapStyle(.standard(pointsOfInterest: .excludingAll))
 			.onTapGesture { point in
 				guard let tapped = proxy.convert(point, from: .local) else { return }
 				coordinate = tapped
 			}
+			.overlay(alignment: .top) {
+				instructions
+			}
+			.accessibilityLabel("Map")
+			.accessibilityValue(coordinate.accessibilityDescription)
+			.accessibilityHint("Tap the map to choose a location")
 		}
+	}
+
+	var instructions: some View {
+		Text("Tap the map to choose a location")
+			.font(.footnote)
+			.paddingMedium()
+			.glassEffect()
+			.paddingMedium()
+			.accessibilityHidden(true)
 	}
 }
 
 #Preview {
-	LocationPickerView(coordinate: .constant(CLLocationCoordinate2D(latitude: 51.5074, longitude: -0.1278)))
+	@Previewable @State var coordinate = CLLocationCoordinate2D(latitude: 51.5074, longitude: -0.1278)
+
+	NavigationStack {
+		LocationPickerView(coordinate: $coordinate)
+			.navigationTitle("Location")
+			.navigationBarTitleDisplayMode(.inline)
+	}
 }

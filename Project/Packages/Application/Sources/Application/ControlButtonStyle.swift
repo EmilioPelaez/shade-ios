@@ -8,8 +8,15 @@ import SwiftUI
 struct ControlButtonStyle: PrimitiveButtonStyle {
 	var selected: Bool = false
 
-	@ViewBuilder
 	func makeBody(configuration: Configuration) -> some View {
+		styledButton(configuration)
+			// Selection is otherwise conveyed only by fill and color, which is
+			// invisible to VoiceOver and Voice Control.
+			.accessibilityAddTraits(selected ? [.isSelected] : [])
+	}
+
+	@ViewBuilder
+	private func styledButton(_ configuration: Configuration) -> some View {
 		if selected {
 			Button(configuration)
 				.buttonStyle(.glassProminent)
