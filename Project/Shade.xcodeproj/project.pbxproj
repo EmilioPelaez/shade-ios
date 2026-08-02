@@ -6,8 +6,14 @@
 	objectVersion = 110;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		BCFCD74A301F7A820075BF18 /* Application in Frameworks */ = {isa = PBXBuildFile; productRef = BCFCD749301F7A820075BF18 /* Application */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		BCD198BB301F781E00582962 /* Shade.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Shade.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BCFCC8AF301F7A110075BF18 /* HierarchyResponderExample.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = HierarchyResponderExample.xcodeproj; sourceTree = "<group>"; };
+		BCFCC8DD301F7A110075BF18 /* HierarchyResponderTests.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = HierarchyResponderTests.xcodeproj; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -16,12 +22,18 @@
 			path = Shade;
 			sourceTree = "<group>";
 		};
+		BCFCC864301F79C00075BF18 /* Packages */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Packages;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		BCD198B8301F781E00582962 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				BCFCD74A301F7A820075BF18 /* Application in Frameworks */,
 			);
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -31,6 +43,7 @@
 			isa = PBXGroup;
 			children = (
 				BCD198BD301F781E00582962 /* Shade */,
+				BCFCC864301F79C00075BF18 /* Packages */,
 				BCD198BC301F781E00582962 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -39,6 +52,20 @@
 			isa = PBXGroup;
 			children = (
 				BCD198BB301F781E00582962 /* Shade.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		BCFCC8EA301F7A110075BF18 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		BCFCC8EC301F7A110075BF18 /* Products */ = {
+			isa = PBXGroup;
+			children = (
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -60,6 +87,9 @@
 				BCD198BD301F781E00582962 /* Shade */,
 			);
 			name = Shade;
+			packageProductDependencies = (
+				BCFCD749301F7A820075BF18 /* Application */,
+			);
 			productName = Shade;
 			productReference = BCD198BB301F781E00582962 /* Shade.app */;
 			productType = "com.apple.product-type.application";
@@ -88,9 +118,22 @@
 			);
 			mainGroup = BCD198B2301F781E00582962;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				BCFCD748301F7A820075BF18 /* XCLocalSwiftPackageReference "Packages/Application" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = BCD198BC301F781E00582962 /* Products */;
 			projectDirPath = "";
+			projectReferences = (
+				{
+					ProductGroup = BCFCC8EA301F7A110075BF18 /* Products */;
+					ProjectRef = BCFCC8AF301F7A110075BF18 /* HierarchyResponderExample.xcodeproj */;
+				},
+				{
+					ProductGroup = BCFCC8EC301F7A110075BF18 /* Products */;
+					ProjectRef = BCFCC8DD301F7A110075BF18 /* HierarchyResponderTests.xcodeproj */;
+				},
+			);
 			projectRoot = "";
 			targets = (
 				BCD198BA301F781E00582962 /* Shade */,
@@ -316,6 +359,20 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		BCFCD748301F7A820075BF18 /* XCLocalSwiftPackageReference "Packages/Application" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/Application;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		BCFCD749301F7A820075BF18 /* Application */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Application;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = BCD198B3301F781E00582962 /* Project object */;
 	validationLevel = 1;

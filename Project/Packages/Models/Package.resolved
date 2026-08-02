@@ -1,0 +1,15 @@
+{
+  "originHash" : "cf486def19e257125d30e226cfc240117b67b5dbc79cef0c9e586e6abd5e756c",
+  "pins" : [
+    {
+      "identity" : "hierarchyresponder",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/EmilioPelaez/HierarchyResponder",
+      "state" : {
+        "revision" : "df62cd74bb7bbe086f49189f5d2b8da1fba6ec41",
+        "version" : "1.2.1"
+      }
+    }
+  ],
+  "version" : 3
+}
