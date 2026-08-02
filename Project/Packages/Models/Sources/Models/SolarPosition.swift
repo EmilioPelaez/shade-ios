@@ -7,3 +7,5 @@ public struct SolarPosition {
 		self.azimuth = azimuth
 	}
 }
+
+extension SolarPosition: Equatable {}
