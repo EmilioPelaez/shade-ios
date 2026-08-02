@@ -7,6 +7,20 @@ public struct ShadeSizeView: View, Animatable {
 	/// by the sun, so this changes the silhouette without moving where it falls.
 	var rotation: Angle
 
+	/// The shadow deepens as text scales up: someone who has asked for larger type
+	/// likely wants more contrast between the shadow and the sky behind it.
+	///
+	/// Scaled as a percentage rather than as the 0...1 opacity directly, because
+	/// `ScaledMetric` rounds and a fractional base would collapse to a constant.
+	@ScaledMetric private var typeScale = 100.0
+
+	/// Opacity at the default text size, before scaling.
+	private static let baseShadowOpacity = 0.3
+
+	var shadowOpacity: Double {
+		min(Self.baseShadowOpacity * (typeScale / 100 * 2.5), 1)
+	}
+
 	public init(shadeSize: ShadeSize, rotation: Angle = .zero) {
 		self.shadeSize = shadeSize
 		self.rotation = rotation
@@ -34,7 +48,7 @@ public struct ShadeSizeView: View, Animatable {
 
 			context.fill(
 				shadowPath(for: metrics),
-				with: .color(.gray.opacity(0.3))
+				with: .color(.gray.opacity(shadowOpacity))
 			)
 			context.fill(
 				postPath(for: metrics),
