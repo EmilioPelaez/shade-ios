@@ -98,6 +98,11 @@ public struct ShadeSizeScreen: View {
 				Spacer()
 			}
 		}
+		.overlay(alignment: .topTrailing) {
+			NorthIndicatorView()
+				.paddingLarge()
+				.paddingMedium(.horizontal)
+		}
 		.safeAreaInset(edge: .bottom) {
 			controls(for: date)
 		}
