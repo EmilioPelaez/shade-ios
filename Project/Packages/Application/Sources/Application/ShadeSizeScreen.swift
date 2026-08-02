@@ -4,6 +4,7 @@ import Models
 import ShadeViews
 import Location
 import CoreLocation
+import UIToolKit
 
 public struct ShadeSizeScreen: View {
 	/// Used until Core Location delivers a fix.
@@ -47,16 +48,27 @@ public struct ShadeSizeScreen: View {
 				Spacer()
 			}
 		}
-		.toolbar {
-			// Fixed spacers break the bottom bar's shared background, giving each
-			// button its own capsule; the trailing flexible one keeps them left.
-			ToolbarItem(placement: .bottomBar) { nowButton }
-			ToolbarSpacer(.fixed, placement: .bottomBar)
-			ToolbarItem(placement: .bottomBar) { datePickerButton(for: date) }
-			ToolbarSpacer(.fixed, placement: .bottomBar)
-			ToolbarItem(placement: .bottomBar) { timePickerButton(for: date) }
-			ToolbarSpacer(.flexible, placement: .bottomBar)
+		.safeAreaInset(edge: .bottom) {
+			controls(for: date)
 		}
+	}
+
+	/// The bottom chrome. `safeAreaInset` insets the content above it the way a
+	/// real toolbar would; the glass container lets the capsules blend together.
+	func controls(for date: Date) -> some View {
+		GlassEffectContainer(spacing: .paddingMedium) {
+			VStack(alignment: .leading, spacing: .paddingMedium) {
+				HStack(spacing: .paddingMedium) {
+					nowButton
+					datePickerButton(for: date)
+					timePickerButton(for: date)
+				}
+				// Second row: location controls.
+			}
+			.frame(maxWidth: .infinity, alignment: .leading)
+		}
+		.paddingLarge(.horizontal)
+		.paddingMedium(.vertical)
 	}
 
 	@ViewBuilder
@@ -72,7 +84,7 @@ public struct ShadeSizeScreen: View {
 				.buttonStyle(.glassProminent)
 				.tint(.blue)
 		} else {
-			button
+			button.buttonStyle(.glass)
 		}
 	}
 
@@ -83,6 +95,7 @@ public struct ShadeSizeScreen: View {
 		} label: {
 			Text(date.formatted(date: .abbreviated, time: .omitted))
 		}
+		.buttonStyle(.glass)
 		.popover(isPresented: $showDatePicker) {
 			DatePicker("Date", selection: $pickedDate, displayedComponents: [.date])
 				.datePickerStyle(.graphical)
@@ -100,6 +113,7 @@ public struct ShadeSizeScreen: View {
 		} label: {
 			Text(date.formatted(date: .omitted, time: .shortened))
 		}
+		.buttonStyle(.glass)
 		.popover(isPresented: $showTimePicker) {
 			DatePicker("Time", selection: $pickedDate, displayedComponents: [.hourAndMinute])
 				.datePickerStyle(.wheel)

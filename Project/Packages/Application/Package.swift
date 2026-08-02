@@ -14,6 +14,7 @@ let localPackages: [String] = [
 ]
 let remotePackages = [
 	RemotePackage("https://github.com/EmilioPelaez/HierarchyResponder", .version("1.0.0")),
+	RemotePackage("https://github.com/EmilioPelaez/ToolKit", .version("0.0.0"), products: "ToolKit", "UIToolKit"),
 ]
 
 let package = Package(
