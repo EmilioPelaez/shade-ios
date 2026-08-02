@@ -5,13 +5,15 @@ import CoreLocation
 
 public struct ShadeSizeScreen: View {
 	@State private var shadeSize: ShadeSize = ShadeSize(northing: -1.5, easting: -0.8)
+	@State private var selectedDate = Date()
+	@State private var solarPosition: SolarPosition?
 
 	public init() {}
 
 	public var body: some View {
 		ZStack {
-			// Background
-			Color.white
+			// Background color based on sun intensity
+			backgroundColorForSunIntensity()
 				.ignoresSafeArea()
 
 			VStack(spacing: 0) {
@@ -83,13 +85,61 @@ public struct ShadeSizeScreen: View {
 		.onAppear {
 			updateShadow()
 		}
+		.toolbar {
+			ToolbarItemGroup(placement: .bottomBar) {
+				DatePicker("", selection: $selectedDate, displayedComponents: [.date])
+					.onChange(of: selectedDate) { _ in
+						updateShadow()
+					}
+
+				Spacer()
+
+				DatePicker("", selection: $selectedDate, displayedComponents: [.hourAndMinute])
+					.onChange(of: selectedDate) { _ in
+						updateShadow()
+					}
+			}
+		}
 	}
 
 	private func updateShadow() {
 		// Use device location (default to San Francisco for now)
 		let location = CLLocationCoordinate2D(latitude: 37.7749, longitude: -122.4194)
-		let position = ShadeCalculator.calculateSolarPosition(location: location, date: Date())
+		let position = ShadeCalculator.calculateSolarPosition(location: location, date: selectedDate)
+		self.solarPosition = position
 		self.shadeSize = ShadeSize.calculate(from: position)
+	}
+
+	private func backgroundColorForSunIntensity() -> Color {
+		guard let position = solarPosition else { return Color.white }
+
+		let elevation = position.elevation
+		let intensity = max(0, min(1, (elevation + 10) / 70))  // Normalize elevation to 0-1 range
+
+		// Color gradient based on sun intensity
+		if elevation < 0 {
+			// Night/below horizon: dark blue
+			return Color(red: 0.1, green: 0.1, blue: 0.2)
+		} else if elevation < 15 {
+			// Dawn/dusk: orange/red tones
+			let factor = elevation / 15
+			return Color(
+				red: 0.95 + (factor * 0.05),
+				green: 0.7 + (factor * 0.15),
+				blue: 0.3 + (factor * 0.3)
+			)
+		} else if elevation < 45 {
+			// Morning/afternoon: warm yellow
+			let factor = (elevation - 15) / 30
+			return Color(
+				red: 1.0,
+				green: 0.9 + (factor * 0.1),
+				blue: 0.6 - (factor * 0.2)
+			)
+		} else {
+			// Peak sun: bright yellow
+			return Color(red: 1.0, green: 0.98, blue: 0.8)
+		}
 	}
 
 	private func convexHull(_ points: [CGPoint]) -> [CGPoint] {
