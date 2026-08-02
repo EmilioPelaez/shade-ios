@@ -1,4 +1,5 @@
 import SwiftUI
+import Location
 
 public struct Application: View {
 	public init() {}
@@ -7,5 +8,6 @@ public struct Application: View {
 		NavigationStack {
 			ShadeSizeScreen()
 		}
+		.locationProvider()
 	}
 }
