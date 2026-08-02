@@ -89,21 +89,21 @@ public struct ShadeSizeScreen: View {
 				rotation = rotationAtDragStart + .degrees(value.translation.width * Self.degreesPerPoint)
 			}
 			.onEnded { _ in
-				// Folded into (-180, 180] so repeated drags can't accumulate whole
-				// turns that the reset would then have to unwind one by one.
-				rotation = .degrees(rotation.degrees.wrappedToHalfTurn)
 				rotationAtDragStart = rotation
 				storedRotationDegrees = rotation.degrees
 			}
 	}
 
-	/// Double tapping squares the post back up with north.
+	/// Double tapping squares the post back up with north, taking the short way
+	/// round rather than unwinding whole turns.
 	private func resetRotation() {
+		let upright = Angle.degrees(rotation.degrees.nearestFullTurn)
+
 		withAnimation(.easeInOut(duration: 0.3)) {
-			rotation = .zero
+			rotation = upright
 		}
-		rotationAtDragStart = .zero
-		storedRotationDegrees = 0
+		rotationAtDragStart = upright
+		storedRotationDegrees = upright.degrees
 	}
 
 	private func restoreRotation() {
@@ -112,14 +112,11 @@ public struct ShadeSizeScreen: View {
 	}
 
 	public var body: some View {
-		NavigationStack {
-			// The timeline is always present, even when showing a picked date, so
-			// that switching modes doesn't change view identity and dismiss a
-			// popover the user just opened.
-			TimelineView(.periodic(from: .now, by: 1)) { context in
-				content(for: isNow ? context.date : pickedDate)
-			}
-			.navigationTitle("Shade")
+		// The timeline is always present, even when showing a picked date, so that
+		// switching modes doesn't change view identity and dismiss a popover the
+		// user just opened.
+		TimelineView(.periodic(from: .now, by: 1)) { context in
+			content(for: isNow ? context.date : pickedDate)
 		}
 		// Presented from outside the timeline so the map isn't torn down and
 		// rebuilt on every tick.
