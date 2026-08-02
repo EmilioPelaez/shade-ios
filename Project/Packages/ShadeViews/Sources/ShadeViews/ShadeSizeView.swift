@@ -1,5 +1,6 @@
 import SwiftUI
 import Models
+import CGMath
 
 public struct ShadeSizeView: View, Animatable {
 	/// Debug only: draws `lightProgress` over the post. Flip to true to inspect it.
@@ -54,10 +55,11 @@ public struct ShadeSizeView: View, Animatable {
 	@ScaledMetric private var typeScale = 100.0
 
 	/// Opacity at the default text size, before scaling.
-	private static let baseShadowOpacity = 0.3
+	private static let baseShadowOpacity = 0.25
 
 	var shadowOpacity: Double {
-		let scaled = min(Self.baseShadowOpacity * (typeScale / 100 * 2.5), 1)
+		let clampedTypeScale = max(100, typeScale)
+		let scaled = min(Self.baseShadowOpacity * (clampedTypeScale / 100 * 3), 1)
 
 		// Faded by the same progress as the post, so the shadow thins out as the
 		// sun drops rather than staying solid until it vanishes at the horizon.
@@ -92,10 +94,15 @@ public struct ShadeSizeView: View, Animatable {
 			let metrics = Metrics(size: size, rotation: rotation)
 
 			if castsShadow {
-				context.fill(
-					shadowPath(for: metrics),
-					with: .color(.gray.opacity(shadowOpacity))
-				)
+				// Its own layer, so the blur applies to the shadow alone and leaves
+				// the post drawn on top of it crisp.
+				context.drawLayer { layer in
+					layer.addFilter(.blur(radius: metrics.shadowBlurRadius))
+					layer.fill(
+						shadowPath(for: metrics),
+						with: .color(.gray.opacity(shadowOpacity))
+					)
+				}
 			}
 			context.fill(
 				postPath(for: metrics),
@@ -169,6 +176,12 @@ private extension ShadeSizeView {
 			CGAffineTransform(translationX: center.x, y: center.y)
 				.rotated(by: rotation.radians)
 				.translatedBy(x: -center.x, y: -center.y)
+		}
+
+		/// Softens the shadow's edge. Proportional to the post rather than fixed, so
+		/// it reads the same at any canvas size.
+		var shadowBlurRadius: CGFloat {
+			squareSize * 0.02
 		}
 
 		var postRect: CGRect {
