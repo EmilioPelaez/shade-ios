@@ -34,25 +34,31 @@ public struct SunIntensity {
 	/// Elevation is the only input, so callers that interpolate — see
 	/// `TimeOfDayBackground` — can animate the angle and recompute the color.
 	public static func backgroundColor(forElevation elevation: Double) -> Color {
+		let components = components(forElevation: elevation)
+
+		return Color(red: components.red, green: components.green, blue: components.blue)
+	}
+
+	private static func components(forElevation elevation: Double) -> (red: Double, green: Double, blue: Double) {
 		guard let upperIndex = stops.firstIndex(where: { elevation < $0.elevation }) else {
-			return color(of: stops[stops.count - 1])
+			return components(of: stops[stops.count - 1])
 		}
 		guard upperIndex > 0 else {
-			return color(of: stops[0])
+			return components(of: stops[0])
 		}
 
 		let lower = stops[upperIndex - 1]
 		let upper = stops[upperIndex]
 		let factor = (elevation - lower.elevation) / (upper.elevation - lower.elevation)
 
-		return Color(
+		return (
 			red: lower.red + (upper.red - lower.red) * factor,
 			green: lower.green + (upper.green - lower.green) * factor,
 			blue: lower.blue + (upper.blue - lower.blue) * factor
 		)
 	}
 
-	private static func color(of stop: Stop) -> Color {
-		Color(red: stop.red, green: stop.green, blue: stop.blue)
+	private static func components(of stop: Stop) -> (red: Double, green: Double, blue: Double) {
+		(red: stop.red, green: stop.green, blue: stop.blue)
 	}
 }

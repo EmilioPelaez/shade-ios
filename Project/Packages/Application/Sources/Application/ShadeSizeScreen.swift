@@ -9,7 +9,8 @@ import UIToolKit
 public struct ShadeSizeScreen: View {
 	/// Used until Core Location delivers a fix.
 	static let fallbackCoordinate = CLLocationCoordinate2D(latitude: 37.7749, longitude: -122.4194)
-	/// How far either side of the shown time the background gradient reaches.
+	/// How far ahead of the shown time the background gradient reaches: the top of
+	/// the sky is now, the bottom is where it's heading.
 	static let gradientInterval: TimeInterval = 30 * 60
 	/// Degrees the post turns per point dragged, so a half-screen swipe is about
 	/// a quarter turn.
@@ -164,15 +165,19 @@ public struct ShadeSizeScreen: View {
 
 		return ZStack {
 			TimeOfDayBackground(
-				top: solarPosition(at: date - Self.gradientInterval),
+				top: position,
 				bottom: solarPosition(at: date + Self.gradientInterval)
 			)
 			.animation(.easeInOut(duration: 0.3), value: position)
 
 			VStack(spacing: 0) {
 				Spacer()
-				ShadeSizeView(shadeSize: .calculate(from: position), rotation: rotation)
-					.animation(.easeInOut(duration: 0.3), value: position)
+				ShadeSizeView(
+					shadeSize: .calculate(from: position),
+					rotation: rotation,
+					sunElevation: position.elevation
+				)
+				.animation(.easeInOut(duration: 0.3), value: position)
 				Spacer()
 			}
 		}
