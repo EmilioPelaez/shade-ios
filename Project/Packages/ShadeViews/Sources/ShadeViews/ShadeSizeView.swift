@@ -3,21 +3,34 @@ import Models
 
 public struct ShadeSizeView: View, @MainActor Animatable {
 	var shadeSize: ShadeSize
+	/// How far the post is turned about its own axis. The shadow's direction is set
+	/// by the sun, so this changes the silhouette without moving where it falls.
+	var rotation: Angle
 
-	public init(shadeSize: ShadeSize) {
+	public init(shadeSize: ShadeSize, rotation: Angle = .zero) {
 		self.shadeSize = shadeSize
+		self.rotation = rotation
 	}
 
-	/// A `Canvas` redraws rather than interpolating, so the shadow's extent has to
-	/// be handed to SwiftUI explicitly for it to animate between two sun positions.
-	public var animatableData: AnimatablePair<Double, Double> {
-		get { AnimatablePair(shadeSize.northing, shadeSize.easting) }
-		set { shadeSize = ShadeSize(northing: newValue.first, easting: newValue.second) }
+	/// A `Canvas` redraws rather than interpolating, so everything that should
+	/// animate — the shadow's extent and the post's own rotation — has to be handed
+	/// to SwiftUI explicitly.
+	public var animatableData: AnimatablePair<AnimatablePair<Double, Double>, Double> {
+		get {
+			AnimatablePair(
+				AnimatablePair(shadeSize.northing, shadeSize.easting),
+				rotation.degrees
+			)
+		}
+		set {
+			shadeSize = ShadeSize(northing: newValue.first.first, easting: newValue.first.second)
+			rotation = .degrees(newValue.second)
+		}
 	}
 
 	public var body: some View {
 		Canvas { context, size in
-			let metrics = Metrics(size: size)
+			let metrics = Metrics(size: size, rotation: rotation)
 
 			context.fill(
 				shadowPath(for: metrics),
@@ -57,6 +70,7 @@ public struct ShadeSizeView: View, @MainActor Animatable {
 
 	private func postPath(for metrics: Metrics) -> Path {
 		Path(roundedRect: metrics.postRect, cornerRadius: 2)
+			.applying(metrics.rotationTransform)
 	}
 }
 
@@ -66,12 +80,22 @@ private extension ShadeSizeView {
 		let center: CGPoint
 		let squareSize: CGFloat
 		let scale: CGFloat
+		let rotation: Angle
 
-		init(size: CGSize) {
+		init(size: CGSize, rotation: Angle) {
 			let minDimension = min(size.width, size.height)
 			center = CGPoint(x: size.width / 2, y: size.height / 2)
 			squareSize = minDimension / 3
 			scale = minDimension / 6
+			self.rotation = rotation
+		}
+
+		/// Turns the post about its own centre, leaving the canvas axes — and so the
+		/// compass directions the shadow is measured in — untouched.
+		var rotationTransform: CGAffineTransform {
+			CGAffineTransform(translationX: center.x, y: center.y)
+				.rotated(by: rotation.radians)
+				.translatedBy(x: -center.x, y: -center.y)
 		}
 
 		var postRect: CGRect {
@@ -85,16 +109,21 @@ private extension ShadeSizeView {
 
 		var postCorners: [CGPoint] {
 			let rect = postRect
+			let transform = rotationTransform
 			return [
 				CGPoint(x: rect.minX, y: rect.minY),
 				CGPoint(x: rect.maxX, y: rect.minY),
 				CGPoint(x: rect.maxX, y: rect.maxY),
 				CGPoint(x: rect.minX, y: rect.maxY),
-			]
+			].map { $0.applying(transform) }
 		}
 	}
 }
 
-#Preview {
+#Preview("Aligned") {
 	ShadeSizeView(shadeSize: ShadeSize(northing: -1.5, easting: -0.8))
+}
+
+#Preview("Rotated") {
+	ShadeSizeView(shadeSize: ShadeSize(northing: -1.5, easting: -0.8), rotation: .degrees(30))
 }

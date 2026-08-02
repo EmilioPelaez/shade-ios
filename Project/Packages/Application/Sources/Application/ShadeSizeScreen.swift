@@ -11,6 +11,9 @@ public struct ShadeSizeScreen: View {
 	static let fallbackCoordinate = CLLocationCoordinate2D(latitude: 37.7749, longitude: -122.4194)
 	/// How far either side of the shown time the background gradient reaches.
 	static let gradientInterval: TimeInterval = 30 * 60
+	/// Degrees the post turns per point dragged, so a half-screen swipe is about
+	/// a quarter turn.
+	static let degreesPerPoint = 0.5
 
 	/// Whether the screen is tracking the current time rather than a chosen one.
 	@State private var isNow = true
@@ -20,6 +23,10 @@ public struct ShadeSizeScreen: View {
 	@State private var isHere = true
 	/// The coordinate shown once the user has picked one; ignored while `isHere`.
 	@State private var pickedCoordinate = ShadeSizeScreen.fallbackCoordinate
+	/// How far the post is turned, dragged horizontally by the user.
+	@State private var rotation: Angle = .zero
+	/// Where `rotation` stood when the current drag began.
+	@State private var rotationAtDragStart: Angle = .zero
 	@State private var showDatePicker = false
 	@State private var showTimePicker = false
 	@State private var showLocationPicker = false
@@ -36,6 +43,26 @@ public struct ShadeSizeScreen: View {
 		ShadeCalculator.calculateSolarPosition(location: coordinate, date: date)
 	}
 
+	/// Horizontal dragging spins the post. Only the drag's width is used, so a
+	/// vertical wander doesn't tilt anything, and north stays put.
+	var rotationDrag: some Gesture {
+		DragGesture()
+			.onChanged { value in
+				rotation = rotationAtDragStart + .degrees(value.translation.width * Self.degreesPerPoint)
+			}
+			.onEnded { _ in
+				rotationAtDragStart = rotation
+			}
+	}
+
+	/// Double tapping squares the post back up with north.
+	private func resetRotation() {
+		withAnimation(.easeInOut(duration: 0.3)) {
+			rotation = .zero
+		}
+		rotationAtDragStart = .zero
+	}
+
 	public var body: some View {
 		NavigationStack {
 			// The timeline is always present, even when showing a picked date, so
@@ -44,6 +71,7 @@ public struct ShadeSizeScreen: View {
 			TimelineView(.periodic(from: .now, by: 1)) { context in
 				content(for: isNow ? context.date : pickedDate)
 			}
+			.navigationTitle("Shade")
 		}
 		// Presented from outside the timeline so the map isn't torn down and
 		// rebuilt on every tick.
@@ -93,11 +121,14 @@ public struct ShadeSizeScreen: View {
 
 			VStack(spacing: 0) {
 				Spacer()
-				ShadeSizeView(shadeSize: .calculate(from: position))
+				ShadeSizeView(shadeSize: .calculate(from: position), rotation: rotation)
 					.animation(.easeInOut(duration: 0.3), value: position)
 				Spacer()
 			}
 		}
+		.contentShape(Rectangle())
+		.onTapGesture(count: 2, perform: resetRotation)
+		.gesture(rotationDrag)
 		.overlay(alignment: .topTrailing) {
 			NorthIndicatorView()
 				.paddingLarge()
