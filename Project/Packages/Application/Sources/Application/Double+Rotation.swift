@@ -11,4 +11,22 @@ extension Double {
 	var nearestFullTurn: Double {
 		(self / 360).rounded() * 360
 	}
+
+	/// The receiver, read as degrees, folded into (-180, 180].
+	///
+	/// Applied to the restored rotation at launch: a persisted angle of several
+	/// turns would otherwise be assigned into an animated transaction and spin the
+	/// post all the way round before settling.
+	var wrappedToHalfTurn: Double {
+		let fullTurn = 360.0
+		var wrapped = truncatingRemainder(dividingBy: fullTurn)
+
+		if wrapped > fullTurn / 2 {
+			wrapped -= fullTurn
+		} else if wrapped <= -fullTurn / 2 {
+			wrapped += fullTurn
+		}
+
+		return wrapped
+	}
 }

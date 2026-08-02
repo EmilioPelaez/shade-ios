@@ -37,7 +37,17 @@ public struct ShadeSizeScreen: View {
 	@State private var showLocationPicker = false
 	@Environment(\.location) var location
 
-	public init() {}
+	public init() {
+		// Seeded here rather than in `onAppear`, which fires on every appearance:
+		// the restore should happen once, at launch. Assigning into the live view
+		// would also land in an animated transaction and spin the post round to the
+		// stored angle; folding to (-180, 180] keeps it equivalent but bounded.
+		let stored = UserDefaults.standard.double(forKey: UserDefaults.Key.RotationDegrees)
+		let restored = Angle.degrees(stored.wrappedToHalfTurn)
+
+		_rotation = State(initialValue: restored)
+		_rotationAtDragStart = State(initialValue: restored)
+	}
 
 	var coordinate: CLLocationCoordinate2D {
 		guard isHere else { return pickedCoordinate }
@@ -106,11 +116,6 @@ public struct ShadeSizeScreen: View {
 		storedRotationDegrees = upright.degrees
 	}
 
-	private func restoreRotation() {
-		rotation = .degrees(storedRotationDegrees)
-		rotationAtDragStart = rotation
-	}
-
 	public var body: some View {
 		// The timeline is always present, even when showing a picked date, so that
 		// switching modes doesn't change view identity and dismiss a popover the
@@ -123,7 +128,6 @@ public struct ShadeSizeScreen: View {
 		.sheet(isPresented: $showLocationPicker) {
 			locationPickerSheet
 		}
-		.onAppear(perform: restoreRotation)
 	}
 
 	var locationPickerSheet: some View {
