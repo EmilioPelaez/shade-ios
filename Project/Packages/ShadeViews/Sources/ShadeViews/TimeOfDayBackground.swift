@@ -1,58 +1,54 @@
 import SwiftUI
 import Models
 
+/// The sky behind the shadow, drawn as a vertical gradient between two moments
+/// so the transition through dawn or dusk reads as a sweep rather than a wash.
 public struct TimeOfDayBackground: View {
-	let solarPosition: SolarPosition?
+	let top: SolarPosition
+	let bottom: SolarPosition
 
-	public init(solarPosition: SolarPosition?) {
-		self.solarPosition = solarPosition
+	public init(top: SolarPosition, bottom: SolarPosition) {
+		self.top = top
+		self.bottom = bottom
 	}
 
 	public var body: some View {
-		Group {
-			if let position = solarPosition {
-				SunIntensity.backgroundColor(for: position)
-			} else {
-				Color.white
-			}
-		}
+		LinearGradient(
+			colors: [
+				SunIntensity.backgroundColor(for: top),
+				SunIntensity.backgroundColor(for: bottom),
+			],
+			startPoint: .top,
+			endPoint: .bottom
+		)
 		.ignoresSafeArea()
 	}
 }
 
-#Preview {
-	VStack(spacing: 0) {
-		// Night
-		TimeOfDayBackground(solarPosition: SolarPosition(elevation: -30, azimuth: 0))
-			.overlay(Text("Night").font(.caption).foregroundStyle(.white).padding(4))
+#Preview("Sunrise") {
+	TimeOfDayBackground(
+		top: SolarPosition(elevation: -6, azimuth: 80),
+		bottom: SolarPosition(elevation: 3, azimuth: 85)
+	)
+}
 
-		// Dawn
-		TimeOfDayBackground(solarPosition: SolarPosition(elevation: 5, azimuth: 90))
-			.overlay(Text("Dawn").font(.caption).foregroundStyle(.white).padding(4))
+#Preview("Midday") {
+	TimeOfDayBackground(
+		top: SolarPosition(elevation: 58, azimuth: 170),
+		bottom: SolarPosition(elevation: 62, azimuth: 190)
+	)
+}
 
-		// Early Morning
-		TimeOfDayBackground(solarPosition: SolarPosition(elevation: 15, azimuth: 110))
-			.overlay(Text("Early Morning").font(.caption).foregroundStyle(.white).padding(4))
+#Preview("Sunset") {
+	TimeOfDayBackground(
+		top: SolarPosition(elevation: 4, azimuth: 275),
+		bottom: SolarPosition(elevation: -5, azimuth: 280)
+	)
+}
 
-		// Morning
-		TimeOfDayBackground(solarPosition: SolarPosition(elevation: 30, azimuth: 130))
-			.overlay(Text("Morning").font(.caption).foregroundStyle(.white).padding(4))
-
-		// Noon
-		TimeOfDayBackground(solarPosition: SolarPosition(elevation: 65, azimuth: 180))
-			.overlay(Text("Noon").font(.caption).foregroundStyle(.white).padding(4))
-
-		// Afternoon
-		TimeOfDayBackground(solarPosition: SolarPosition(elevation: 40, azimuth: 220))
-			.overlay(Text("Afternoon").font(.caption).foregroundStyle(.white).padding(4))
-
-		// Late Afternoon
-		TimeOfDayBackground(solarPosition: SolarPosition(elevation: 20, azimuth: 250))
-			.overlay(Text("Late Afternoon").font(.caption).foregroundStyle(.white).padding(4))
-
-		// Dusk
-		TimeOfDayBackground(solarPosition: SolarPosition(elevation: 5, azimuth: 270))
-			.overlay(Text("Dusk").font(.caption).foregroundStyle(.white).padding(4))
-	}
-	.frame(height: 600)
+#Preview("Night") {
+	TimeOfDayBackground(
+		top: SolarPosition(elevation: -28, azimuth: 0),
+		bottom: SolarPosition(elevation: -32, azimuth: 10)
+	)
 }

@@ -9,6 +9,8 @@ import UIToolKit
 public struct ShadeSizeScreen: View {
 	/// Used until Core Location delivers a fix.
 	static let fallbackCoordinate = CLLocationCoordinate2D(latitude: 37.7749, longitude: -122.4194)
+	/// How far either side of the shown time the background gradient reaches.
+	static let gradientInterval: TimeInterval = 30 * 60
 
 	/// Whether the screen is tracking the current time rather than a chosen one.
 	@State private var isNow = true
@@ -28,6 +30,10 @@ public struct ShadeSizeScreen: View {
 	var coordinate: CLLocationCoordinate2D {
 		guard isHere else { return pickedCoordinate }
 		return location?.coordinate ?? Self.fallbackCoordinate
+	}
+
+	func solarPosition(at date: Date) -> SolarPosition {
+		ShadeCalculator.calculateSolarPosition(location: coordinate, date: date)
 	}
 
 	public var body: some View {
@@ -76,15 +82,19 @@ public struct ShadeSizeScreen: View {
 	}
 
 	func content(for date: Date) -> some View {
-		let solarPosition = ShadeCalculator.calculateSolarPosition(location: coordinate, date: date)
+		let position = solarPosition(at: date)
 
 		return ZStack {
-			TimeOfDayBackground(solarPosition: solarPosition)
-				.animation(.easeInOut(duration: 0.3), value: solarPosition)
+			TimeOfDayBackground(
+				top: solarPosition(at: date - Self.gradientInterval),
+				bottom: solarPosition(at: date + Self.gradientInterval)
+			)
+			.animation(.easeInOut(duration: 0.3), value: position)
 
 			VStack(spacing: 0) {
 				Spacer()
-				ShadeSizeView(shadeSize: .calculate(from: solarPosition))
+				ShadeSizeView(shadeSize: .calculate(from: position))
+					.animation(.easeInOut(duration: 0.3), value: position)
 				Spacer()
 			}
 		}

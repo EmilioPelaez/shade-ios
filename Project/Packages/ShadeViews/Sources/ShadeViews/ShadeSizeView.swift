@@ -1,11 +1,18 @@
 import SwiftUI
 import Models
 
-public struct ShadeSizeView: View {
-	let shadeSize: ShadeSize
+public struct ShadeSizeView: View, @MainActor Animatable {
+	var shadeSize: ShadeSize
 
 	public init(shadeSize: ShadeSize) {
 		self.shadeSize = shadeSize
+	}
+
+	/// A `Canvas` redraws rather than interpolating, so the shadow's extent has to
+	/// be handed to SwiftUI explicitly for it to animate between two sun positions.
+	public var animatableData: AnimatablePair<Double, Double> {
+		get { AnimatablePair(shadeSize.northing, shadeSize.easting) }
+		set { shadeSize = ShadeSize(northing: newValue.first, easting: newValue.second) }
 	}
 
 	public var body: some View {
