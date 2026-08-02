@@ -16,7 +16,7 @@ let remotePackages = [
 let package = Package(
 	name: name,
 	defaultLocalization: "en",
-	platforms: [.iOS(.v17), .macOS(.v14)],
+	platforms: [.iOS(.v26), .macOS(.v26)],
 	products: [
 		.library(
 			name: name,
