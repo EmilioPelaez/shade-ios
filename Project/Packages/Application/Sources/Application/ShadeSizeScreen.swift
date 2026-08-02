@@ -1,137 +1,135 @@
 import SwiftUI
 import Logic
 import Models
-import ShadeViews
 import CoreLocation
 
 public struct ShadeSizeScreen: View {
-	@State private var location = CLLocationCoordinate2D(latitude: 37.7749, longitude: -122.4194)
-	@State private var date = Date()
-	@State private var solarPosition: SolarPosition?
-	@State private var shadeSize: ShadeSize?
+	@State private var shadeSize: ShadeSize = ShadeSize(northing: -1.5, easting: -0.8)
 
 	public init() {}
 
 	public var body: some View {
-		VStack(spacing: 16) {
-			// Date and time picker
-			VStack(alignment: .leading, spacing: 8) {
-				Text("Location & Time")
-					.font(.headline)
+		ZStack {
+			// Background
+			Color.white
+				.ignoresSafeArea()
 
-				HStack {
-					VStack(alignment: .leading, spacing: 4) {
-						Text("Latitude")
-							.font(.caption)
-							.foregroundStyle(.secondary)
-						TextField("Latitude", value: $location.latitude, format: .number)
-							.textFieldStyle(.roundedBorder)
+			VStack(spacing: 0) {
+				Spacer()
+
+				// Main visualization
+				Canvas { context, size in
+					let center = CGPoint(x: size.width / 2, y: size.height / 2)
+					let minDimension = min(size.width, size.height)
+					let squareSize = minDimension / 3
+					let scale: CGFloat = minDimension / 6
+
+					// Shadow translation
+					let shadowTranslation = CGPoint(
+						x: shadeSize.easting * scale,
+						y: -shadeSize.northing * scale
+					)
+
+					// Post corners
+					let halfSize = squareSize / 2
+					let postCorners = [
+						CGPoint(x: center.x - halfSize, y: center.y - halfSize), // top-left
+						CGPoint(x: center.x + halfSize, y: center.y - halfSize), // top-right
+						CGPoint(x: center.x + halfSize, y: center.y + halfSize), // bottom-right
+						CGPoint(x: center.x - halfSize, y: center.y + halfSize)  // bottom-left
+					]
+
+					// Shadow corners (translated)
+					let shadowCorners = postCorners.map { point in
+						CGPoint(x: point.x + shadowTranslation.x, y: point.y + shadowTranslation.y)
 					}
 
-					VStack(alignment: .leading, spacing: 4) {
-						Text("Longitude")
-							.font(.caption)
-							.foregroundStyle(.secondary)
-						TextField("Longitude", value: $location.longitude, format: .number)
-							.textFieldStyle(.roundedBorder)
-					}
-				}
+					// Combine all points and compute convex hull
+					let allPoints = postCorners + shadowCorners
+					let hullPoints = convexHull(allPoints)
 
-				DatePicker("Date & Time", selection: $date, displayedComponents: [.date, .hourAndMinute])
-					.datePickerStyle(.compact)
-
-				Button(action: calculateShadow) {
-					HStack {
-						Image(systemName: "sun.max.fill")
-						Text("Calculate Solar Position")
-					}
-					.frame(maxWidth: .infinity)
-					.padding(12)
-					.background(Color.blue)
-					.foregroundColor(.white)
-					.cornerRadius(8)
-				}
-			}
-			.padding(12)
-			.background(Color(.systemGray6))
-			.cornerRadius(8)
-
-			// Shadow visualization
-			if let shadeSize = shadeSize {
-				VStack(spacing: 12) {
-					Text("Shadow Visualization")
-						.font(.headline)
-
-					ShadeSizeView(shadeSize: shadeSize)
-						.frame(height: 400)
-
-					if let solarPosition = solarPosition {
-						HStack(spacing: 16) {
-							VStack(alignment: .leading, spacing: 4) {
-								Text("Elevation")
-									.font(.caption)
-									.foregroundStyle(.secondary)
-								Text(String(format: "%.1f°", solarPosition.elevation))
-									.font(.body)
-									.fontWeight(.semibold)
-							}
-							.frame(maxWidth: .infinity, alignment: .leading)
-
-							VStack(alignment: .leading, spacing: 4) {
-								Text("Azimuth")
-									.font(.caption)
-									.foregroundStyle(.secondary)
-								Text(String(format: "%.1f°", solarPosition.azimuth))
-									.font(.body)
-									.fontWeight(.semibold)
-							}
-							.frame(maxWidth: .infinity, alignment: .leading)
-
-							VStack(alignment: .leading, spacing: 4) {
-								Text("Shadow Length")
-									.font(.caption)
-									.foregroundStyle(.secondary)
-								Text(String(format: "%.2f m", sqrt(shadeSize.northing * shadeSize.northing + shadeSize.easting * shadeSize.easting)))
-									.font(.body)
-									.fontWeight(.semibold)
-							}
-							.frame(maxWidth: .infinity, alignment: .leading)
+					// Main shadow path - draw convex hull
+					var shadowPath = Path()
+					if !hullPoints.isEmpty {
+						shadowPath.move(to: hullPoints[0])
+						for point in hullPoints.dropFirst() {
+							shadowPath.addLine(to: point)
 						}
-						.padding(12)
-						.background(Color(.systemGray6))
-						.cornerRadius(8)
-					}
-				}
-			} else {
-				VStack(spacing: 12) {
-					Image(systemName: "sun.haze")
-						.font(.system(size: 48))
-						.foregroundStyle(.gray)
-					Text("Calculate solar position to see shadow")
-						.foregroundStyle(.secondary)
-				}
-				.frame(maxHeight: .infinity)
-				.frame(maxWidth: .infinity)
-			}
+						shadowPath.closeSubpath()
 
-			Spacer()
+						context.fill(
+							shadowPath,
+							with: .color(.gray.opacity(0.3))
+						)
+					}
+
+					// Post (solid blue square in center)
+					let postRect = CGRect(
+						x: center.x - squareSize / 2,
+						y: center.y - squareSize / 2,
+						width: squareSize,
+						height: squareSize
+					)
+					context.fill(
+						Path(roundedRect: postRect, cornerRadius: 2),
+						with: .color(.blue)
+					)
+				}
+				.frame(maxWidth: .infinity, maxHeight: .infinity)
+
+				Spacer()
+			}
 		}
-		.padding(16)
-		.navigationTitle("Shade Calculator")
 		.onAppear {
-			calculateShadow()
+			updateShadow()
 		}
 	}
 
-	private func calculateShadow() {
-		let position = ShadeCalculator.calculateSolarPosition(location: location, date: date)
-		self.solarPosition = position
+	private func updateShadow() {
+		// Use device location (default to San Francisco for now)
+		let location = CLLocationCoordinate2D(latitude: 37.7749, longitude: -122.4194)
+		let position = ShadeCalculator.calculateSolarPosition(location: location, date: Date())
 		self.shadeSize = ShadeSize.calculate(from: position)
+	}
+
+	private func convexHull(_ points: [CGPoint]) -> [CGPoint] {
+		guard points.count > 2 else { return points }
+
+		// Sort points by x-coordinate (then by y-coordinate for tie-breaking)
+		let sorted = points.sorted { a, b in
+			a.x == b.x ? a.y < b.y : a.x < b.x
+		}
+
+		// Build lower hull
+		var lower: [CGPoint] = []
+		for point in sorted {
+			while lower.count >= 2 && cross(lower[lower.count - 2], lower[lower.count - 1], point) <= 0 {
+				lower.removeLast()
+			}
+			lower.append(point)
+		}
+
+		// Build upper hull
+		var upper: [CGPoint] = []
+		for point in sorted.reversed() {
+			while upper.count >= 2 && cross(upper[upper.count - 2], upper[upper.count - 1], point) <= 0 {
+				upper.removeLast()
+			}
+			upper.append(point)
+		}
+
+		// Remove last point of each half because it's repeated
+		lower.removeLast()
+		upper.removeLast()
+
+		return lower + upper
+	}
+
+	private func cross(_ o: CGPoint, _ a: CGPoint, _ b: CGPoint) -> Double {
+		return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
 	}
 }
 
 #Preview {
-	NavigationStack {
-		ShadeSizeScreen()
-	}
+	ShadeSizeScreen()
 }
