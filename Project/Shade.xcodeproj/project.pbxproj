@@ -78,6 +78,8 @@
 			children = (
 				BCFCC8AF301F7A110075BF18 /* HierarchyResponderExample.xcodeproj */,
 				BCFCC8DD301F7A110075BF18 /* HierarchyResponderTests.xcodeproj */,
+				BCFCE579301F8DF50075BF18 /* HierarchyResponderTests.xcodeproj */,
+				BCFCE54B301F8DF50075BF18 /* HierarchyResponderExample.xcodeproj */,
 			);
 			name = "Recovered References";
 			sourceTree = "<group>";
@@ -318,6 +320,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = FS696NSBK7;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Shade uses your location to calculate the position of the sun and the shadow it casts.";
@@ -350,6 +353,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = FS696NSBK7;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Shade uses your location to calculate the position of the sun and the shadow it casts.";

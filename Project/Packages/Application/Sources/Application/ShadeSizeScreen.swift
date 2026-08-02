@@ -14,14 +14,20 @@ public struct ShadeSizeScreen: View {
 	@State private var isNow = true
 	/// The date shown once the user has picked one; ignored while `isNow`.
 	@State private var pickedDate = Date()
+	/// Whether the screen is following the device's location rather than a chosen one.
+	@State private var isHere = true
+	/// The coordinate shown once the user has picked one; ignored while `isHere`.
+	@State private var pickedCoordinate = ShadeSizeScreen.fallbackCoordinate
 	@State private var showDatePicker = false
 	@State private var showTimePicker = false
+	@State private var showLocationPicker = false
 	@Environment(\.location) var location
 
 	public init() {}
 
 	var coordinate: CLLocationCoordinate2D {
-		location?.coordinate ?? Self.fallbackCoordinate
+		guard isHere else { return pickedCoordinate }
+		return location?.coordinate ?? Self.fallbackCoordinate
 	}
 
 	public var body: some View {
@@ -33,6 +39,40 @@ public struct ShadeSizeScreen: View {
 				content(for: isNow ? context.date : pickedDate)
 			}
 		}
+		// Presented from outside the timeline so the map isn't torn down and
+		// rebuilt on every tick.
+		.sheet(isPresented: $showLocationPicker) {
+			locationPickerSheet
+		}
+	}
+
+	var locationPickerSheet: some View {
+		NavigationStack {
+			LocationPickerView(coordinate: $pickedCoordinate)
+				.navigationTitle("Location")
+				.navigationBarTitleDisplayMode(.inline)
+				.safeAreaInset(edge: .bottom) {
+					myLocationButton
+				}
+				.toolbar {
+					ToolbarItem(placement: .confirmationAction) {
+						Button("Done") { showLocationPicker = false }
+					}
+				}
+		}
+	}
+
+	/// The in-picker equivalent of the Here button: abandons the chosen place and
+	/// goes back to following the device.
+	var myLocationButton: some View {
+		Button {
+			isHere = true
+			showLocationPicker = false
+		} label: {
+			Label("My Location", systemImage: "location.fill")
+		}
+		.buttonStyle(.control(selected: true))
+		.paddingMedium()
 	}
 
 	func content(for date: Date) -> some View {
@@ -59,11 +99,14 @@ public struct ShadeSizeScreen: View {
 		GlassEffectContainer(spacing: .paddingMedium) {
 			VStack(alignment: .leading, spacing: .paddingMedium) {
 				HStack(spacing: .paddingMedium) {
+					hereButton
+					locationPickerButton
+				}
+				HStack(spacing: .paddingMedium) {
 					nowButton
 					datePickerButton(for: date)
 					timePickerButton(for: date)
 				}
-				// Second row: location controls.
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
 		}
@@ -71,21 +114,32 @@ public struct ShadeSizeScreen: View {
 		.paddingMedium(.vertical)
 	}
 
-	@ViewBuilder
 	var nowButton: some View {
-		let button = Button {
+		Button {
 			isNow = true
 		} label: {
-			Text("Now")
+			Label("Now", systemImage: "arrow.down")
 		}
+		.buttonStyle(.control(selected: isNow))
+	}
 
-		if isNow {
-			button
-				.buttonStyle(.glassProminent)
-				.tint(.blue)
-		} else {
-			button.buttonStyle(.glass)
+	var hereButton: some View {
+		Button {
+			isHere = true
+		} label: {
+			Label("Here", systemImage: "location.fill")
 		}
+		.buttonStyle(.control(selected: isHere))
+	}
+
+	var locationPickerButton: some View {
+		Button {
+			stopFollowingHere()
+			showLocationPicker = true
+		} label: {
+			Label(isHere ? "Select Location" : "Selected Location", systemImage: "mappin")
+		}
+		.buttonStyle(.control(selected: !isHere))
 	}
 
 	func datePickerButton(for date: Date) -> some View {
@@ -93,9 +147,9 @@ public struct ShadeSizeScreen: View {
 			stopTrackingNow(from: date)
 			showDatePicker = true
 		} label: {
-			Text(date.formatted(date: .abbreviated, time: .omitted))
+			Label(date.formatted(date: .abbreviated, time: .omitted), systemImage: "calendar")
 		}
-		.buttonStyle(.glass)
+		.buttonStyle(.control())
 		.popover(isPresented: $showDatePicker) {
 			DatePicker("Date", selection: $pickedDate, displayedComponents: [.date])
 				.datePickerStyle(.graphical)
@@ -111,9 +165,9 @@ public struct ShadeSizeScreen: View {
 			stopTrackingNow(from: date)
 			showTimePicker = true
 		} label: {
-			Text(date.formatted(date: .omitted, time: .shortened))
+			Label(date.formatted(date: .omitted, time: .shortened), systemImage: "clock")
 		}
-		.buttonStyle(.glass)
+		.buttonStyle(.control())
 		.popover(isPresented: $showTimePicker) {
 			DatePicker("Time", selection: $pickedDate, displayedComponents: [.hourAndMinute])
 				.datePickerStyle(.wheel)
@@ -130,6 +184,14 @@ public struct ShadeSizeScreen: View {
 		guard isNow else { return }
 		pickedDate = date
 		isNow = false
+	}
+
+	/// The location equivalent of `stopTrackingNow(from:)`: seeds the picker with
+	/// wherever the map is currently centred before it takes over.
+	private func stopFollowingHere() {
+		guard isHere else { return }
+		pickedCoordinate = coordinate
+		isHere = false
 	}
 }
 
