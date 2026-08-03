@@ -15,6 +15,10 @@ public struct ShadeSizeView: View, Animatable {
 	/// 0 for clear sky, 1 for overcast. Diffuse light casts a softer, weaker
 	/// shadow, which is what makes an overcast day read as a poor one for a walk.
 	var cloudCover: Double
+	/// The post's width as a fraction of the canvas's shorter side. The shadow is
+	/// scaled from it, so this sizes the whole drawing — worth raising somewhere
+	/// small, like a widget, where the default leaves the post too fine to read.
+	var postWidthFraction: Double
 
 	/// Edge softness under a clear sky, as a fraction of the post's width.
 	nonisolated private static let clearSkyBlurFactor = 0.01
@@ -92,12 +96,14 @@ public struct ShadeSizeView: View, Animatable {
 		shadeSize: ShadeSize,
 		rotation: Angle = .zero,
 		sunElevation: Double = 90,
-		cloudCover: Double = 0
+		cloudCover: Double = 0,
+		postWidthFraction: Double = 1.0 / 3.0
 	) {
 		self.shadeSize = shadeSize
 		self.rotation = rotation
 		self.sunElevation = sunElevation
 		self.cloudCover = cloudCover
+		self.postWidthFraction = postWidthFraction
 	}
 
 	/// A `Canvas` redraws rather than interpolating, so everything that should
@@ -126,7 +132,12 @@ public struct ShadeSizeView: View, Animatable {
 
 	public var body: some View {
 		Canvas { context, size in
-			let metrics = Metrics(size: size, rotation: rotation, cloudCover: cloudCover)
+			let metrics = Metrics(
+				size: size,
+				rotation: rotation,
+				cloudCover: cloudCover,
+				postWidthFraction: postWidthFraction
+			)
 
 			if castsShadow {
 				// Its own layer, so the blur applies to the shadow alone and leaves
@@ -198,11 +209,15 @@ private extension ShadeSizeView {
 		let rotation: Angle
 		let cloudCover: Double
 
-		init(size: CGSize, rotation: Angle, cloudCover: Double = 0) {
+		init(size: CGSize, rotation: Angle, cloudCover: Double = 0, postWidthFraction: Double) {
 			let minDimension = min(size.width, size.height)
 			center = CGPoint(x: size.width / 2, y: size.height / 2)
-			squareSize = minDimension / 3
-			scale = minDimension / 6
+			squareSize = minDimension * postWidthFraction
+			// A metre of shadow is drawn at half the post's width. The post is a
+			// metre across, so the shadow is deliberately compressed — that keeps
+			// low-sun shadows nearer the canvas. Tied to the post rather than to the
+			// canvas so changing the post's size scales the whole drawing together.
+			scale = squareSize / 2
 			self.rotation = rotation
 			self.cloudCover = cloudCover
 		}
@@ -257,6 +272,10 @@ private extension ShadeSizeView {
 
 #Preview("Sun at horizon") {
 	ShadeSizeView(shadeSize: ShadeSize(northing: -8, easting: -4), sunElevation: 0)
+}
+
+#Preview("Half-width post") {
+	ShadeSizeView(shadeSize: ShadeSize(northing: -1.5, easting: -0.8), postWidthFraction: 0.5)
 }
 
 #Preview("Overcast") {
