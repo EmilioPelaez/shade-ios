@@ -13,7 +13,6 @@ struct CloudySkyTests {
 		#expect(clear.resolve(in: EnvironmentValues()) == explicitlyClear.resolve(in: EnvironmentValues()))
 	}
 
-	/// Overcast should read as flatter and dimmer, which is the whole point.
 	@Test(arguments: [0.0, 15.0, 60.0])
 	func overcastIsGreyerAndDarker(elevation: Double) {
 		let clear = SunIntensity.clouded(components(at: elevation), by: 0)

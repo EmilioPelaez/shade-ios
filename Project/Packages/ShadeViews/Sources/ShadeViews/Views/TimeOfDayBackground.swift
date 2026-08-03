@@ -1,12 +1,12 @@
 import SwiftUI
 import Models
 
-/// The sky behind the shadow, drawn as a vertical gradient between two moments
-/// so the transition through dawn or dusk reads as a sweep rather than a wash.
+/// Drawn as a vertical gradient between two moments so the transition through
+/// dawn or dusk reads as a sweep rather than a wash.
 public struct TimeOfDayBackground: View, Animatable {
 	var topElevation: Double
 	var bottomElevation: Double
-	/// 0 for clear sky, 1 for overcast. Dulls the whole gradient.
+	/// 0 for clear sky, 1 for overcast.
 	var cloudCover: Double
 
 	public init(top: SolarPosition, bottom: SolarPosition, cloudCover: Double = 0) {

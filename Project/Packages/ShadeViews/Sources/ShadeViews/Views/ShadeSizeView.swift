@@ -10,19 +10,15 @@ public struct ShadeSizeView: View, Animatable {
 	/// How far the post is turned about its own axis. The shadow's direction is set
 	/// by the sun, so this changes the silhouette without moving where it falls.
 	var rotation: Angle
-	/// The sun's elevation in degrees, which drives how dark the post is drawn.
 	var sunElevation: Double
-	/// 0 for clear sky, 1 for overcast. Diffuse light casts a softer, weaker
-	/// shadow, which is what makes an overcast day read as a poor one for a walk.
+	/// 0 for clear sky, 1 for overcast.
 	var cloudCover: Double
 	/// The post's width as a fraction of the canvas's shorter side. The shadow is
 	/// scaled from it, so this sizes the whole drawing — worth raising somewhere
 	/// small, like a widget, where the default leaves the post too fine to read.
 	var postWidthFraction: Double
 
-	/// Edge softness under a clear sky, as a fraction of the post's width.
 	nonisolated private static let clearSkyBlurFactor = 0.01
-	/// How much wider that edge spreads under full overcast.
 	nonisolated private static let cloudBlurSpread = 0.09
 	/// How much of the shadow's weight overcast takes away. Short of 1 on purpose:
 	/// a shadow that disappears entirely reads as "sun below horizon" instead.
@@ -41,9 +37,8 @@ public struct ShadeSizeView: View, Animatable {
 	/// down, where clamping afterwards would flatten out before the sun had set.
 	private static let minimumBrightness = 0.25
 
-	/// How much light is left, 1 in full sun falling to 0 once the sun is below
-	/// `fullDarknessElevation`. Drives both the post's brightness and the shadow's
-	/// weight, so the two fade together.
+	/// Drives both the post's brightness and the shadow's weight, so the two fade
+	/// together.
 	var lightProgress: Double {
 		let span = Self.fullBrightnessElevation - Self.fullDarknessElevation
 
@@ -69,7 +64,6 @@ public struct ShadeSizeView: View, Animatable {
 	/// `ScaledMetric` rounds and a fractional base would collapse to a constant.
 	@ScaledMetric private var typeScale = 100.0
 
-	/// Opacity at the default text size, before scaling.
 	private static let baseShadowOpacity = 0.25
 
 	var shadowOpacity: Double {
@@ -80,8 +74,6 @@ public struct ShadeSizeView: View, Animatable {
 		// sun drops rather than staying solid until it vanishes at the horizon.
 		return scaled * lightProgress * Self.cloudShadowWeight(for: cloudCover)
 	}
-
-	/// Extracted so the cloud mappings can be tested without building a `Canvas`.
 
 	nonisolated static func cloudShadowWeight(for cloudCover: Double) -> Double {
 		1 - cloudShadowFade * min(max(cloudCover, 0), 1)
@@ -201,7 +193,6 @@ public struct ShadeSizeView: View, Animatable {
 }
 
 private extension ShadeSizeView {
-	/// Canvas-relative geometry, derived once per draw.
 	struct Metrics {
 		let center: CGPoint
 		let squareSize: CGFloat
@@ -230,8 +221,8 @@ private extension ShadeSizeView {
 				.translatedBy(x: -center.x, y: -center.y)
 		}
 
-		/// Softens the shadow's edge. Proportional to the post rather than fixed, so
-		/// it reads the same at any canvas size.
+		/// Proportional to the post rather than fixed, so it reads the same at any
+		/// canvas size.
 		var shadowBlurRadius: CGFloat {
 			squareSize * 0.02
 		}

@@ -37,9 +37,9 @@ struct Provider: TimelineProvider {
 		}
 	}
 
-	/// Four hours of entries from one location fix. The sun's position is a pure
-	/// function of time and place, so everything after the fix is arithmetic —
-	/// nothing to fetch, and no reason to wake the extension in between.
+	/// The sun's position is a pure function of time and place, so everything after
+	/// the fix is arithmetic — nothing to fetch, and no reason to wake the
+	/// extension in between.
 	func getTimeline(in context: Context, completion: @escaping (Timeline<ShadeEntry>) -> Void) {
 		Task {
 			guard let coordinate = await currentCoordinate() else {

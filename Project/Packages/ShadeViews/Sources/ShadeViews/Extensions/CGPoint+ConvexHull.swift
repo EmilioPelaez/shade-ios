@@ -1,8 +1,8 @@
 import CoreGraphics
 
 extension [CGPoint] {
-	/// The convex hull of the receiver, using Andrew's monotone chain algorithm.
-	/// Returns the hull vertices in order, ready to be stroked or filled as a path.
+	/// Andrew's monotone chain algorithm. Returns the hull vertices in order,
+	/// ready to be stroked or filled as a path.
 	var convexHull: [CGPoint] {
 		guard count > 2 else { return self }
 

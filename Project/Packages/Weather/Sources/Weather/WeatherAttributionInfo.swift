@@ -1,9 +1,7 @@
 import Foundation
 
 /// The Apple Weather marks and legal link, which any view showing WeatherKit
-/// data is required to display.
-///
-/// The URLs are served rather than fixed, so they are always read from
+/// data is required to display. The URLs are served rather than fixed, so they are always read from
 /// `WeatherService.attribution` and never hardcoded.
 public struct WeatherAttributionInfo: Sendable, Equatable {
 	public let lightMarkURL: URL

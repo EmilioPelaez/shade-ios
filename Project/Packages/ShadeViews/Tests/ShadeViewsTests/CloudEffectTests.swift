@@ -4,7 +4,6 @@ import Testing
 struct CloudEffectTests {
 	// MARK: Shadow softness
 
-	/// A clear sky must render exactly as it did before cloud cover existed.
 	@Test
 	func clearSkyLeavesTheBlurUntouched() {
 		#expect(ShadeSizeView.cloudBlurFactor(for: 0) == 0.01)

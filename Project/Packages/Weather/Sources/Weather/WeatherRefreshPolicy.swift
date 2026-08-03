@@ -1,8 +1,6 @@
 import CoreLocation
 import Foundation
 
-/// Decides when a weather fetch is worth making.
-///
 /// The screen re-evaluates once a second, and WeatherKit bills per request, so
 /// the answer is almost always no. `now` is a parameter rather than read from
 /// the clock so this stays a pure function and its tests need no waiting.

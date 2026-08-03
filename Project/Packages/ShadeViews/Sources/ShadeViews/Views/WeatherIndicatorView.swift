@@ -1,8 +1,6 @@
 import SwiftUI
 import UIToolKit
 
-/// Shows how cloudy it is, alongside the Apple Weather mark.
-///
 /// Takes the mark and legal URLs rather than a WeatherKit type so this package
 /// stays presentational. Apple requires both the mark and a link to the legal
 /// page wherever WeatherKit data is shown, so the view renders nothing at all

@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// An upward arrow with a notched base, the conventional north marker on a map.
 struct NorthArrow: Shape {
 	/// How far the notch cuts into the base, as a fraction of the height.
 	var notch: CGFloat = 0.28

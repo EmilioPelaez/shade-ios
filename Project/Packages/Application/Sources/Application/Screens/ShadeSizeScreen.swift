@@ -9,7 +9,6 @@ import CoreLocation
 import UIToolKit
 
 public struct ShadeSizeScreen: View {
-	/// Used until Core Location delivers a fix.
 	static let fallbackCoordinate = CLLocationCoordinate2D(latitude: 37.7749, longitude: -122.4194)
 	/// How far ahead of the shown time the background gradient reaches: the top of
 	/// the sky is now, the bottom is where it's heading.
@@ -21,22 +20,16 @@ public struct ShadeSizeScreen: View {
 	/// a quarter turn.
 	static let degreesPerPoint = 0.5
 
-	/// Whether the screen is tracking the current time rather than a chosen one.
 	@AppStorage(UserDefaults.Key.IsNow) private var isNow = true
-	/// Whether the screen is following the device's location rather than a chosen one.
 	@AppStorage(UserDefaults.Key.IsHere) private var isHere = true
-	/// The date shown once the user has picked one; ignored while `isNow`.
 	@AppStorage(UserDefaults.Key.PickedDate) private var pickedDateInterval = Date.now.timeIntervalSince1970
-	/// The coordinate shown once the user has picked one; ignored while `isHere`.
 	@AppStorage(UserDefaults.Key.PickedLatitude) private var pickedLatitude = ShadeSizeScreen.fallbackCoordinate.latitude
 	@AppStorage(UserDefaults.Key.PickedLongitude) private var pickedLongitude = ShadeSizeScreen.fallbackCoordinate.longitude
 	/// Written at the end of a drag rather than during it, so a rotation doesn't
 	/// hit `UserDefaults` on every frame.
 	@AppStorage(UserDefaults.Key.RotationDegrees) private var storedRotationDegrees = 0.0
 
-	/// How far the post is turned, dragged horizontally by the user.
 	@State private var rotation: Angle = .zero
-	/// Where `rotation` stood when the current drag began.
 	@State private var rotationAtDragStart: Angle = .zero
 	@State private var showDatePicker = false
 	@State private var showTimePicker = false
@@ -74,8 +67,6 @@ public struct ShadeSizeScreen: View {
 		}
 	}
 
-	// The pickers need bindings, which the stored representations can't vend directly.
-
 	var pickedDateBinding: Binding<Date> {
 		Binding(get: { pickedDate }, set: { pickedDate = $0 })
 	}
@@ -96,8 +87,6 @@ public struct ShadeSizeScreen: View {
 		ShadeCalculator.calculateSolarPosition(location: coordinate, date: date)
 	}
 
-	/// Horizontal dragging spins the post. Only the drag's width is used, so a
-	/// vertical wander doesn't tilt anything, and north stays put.
 	var rotationDrag: some Gesture {
 		// `minimumDistance: 0` removes the default ten point dead zone, which
 		// otherwise swallows the start of the drag and then jumps to catch up.
@@ -111,8 +100,6 @@ public struct ShadeSizeScreen: View {
 			}
 	}
 
-	/// Double tapping squares the post back up with north, taking the short way
-	/// round rather than unwinding whole turns.
 	private func resetRotation() {
 		let upright = Angle.degrees(rotation.degrees.nearestFullTurn)
 
@@ -156,8 +143,6 @@ public struct ShadeSizeScreen: View {
 		}
 	}
 
-	/// The in-picker equivalent of the Here button: abandons the chosen place and
-	/// goes back to following the device.
 	var myLocationButton: some View {
 		Button {
 			isHere = true
@@ -241,8 +226,6 @@ public struct ShadeSizeScreen: View {
 		return SunIntensity.contrastingColor(forLuminance: luminance)
 	}
 
-	/// The bottom chrome. `safeAreaInset` insets the content above it the way a
-	/// real toolbar would; the glass container lets the capsules blend together.
 	func controls(for date: Date) -> some View {
 		GlassEffectContainer(spacing: .paddingMedium) {
 			VStack(alignment: .leading, spacing: .paddingMedium) {
@@ -327,8 +310,6 @@ public struct ShadeSizeScreen: View {
 		}
 	}
 
-	/// Freezes the currently displayed date before handing control to a picker, so
-	/// the value doesn't jump at the moment tracking stops.
 	private func stopTrackingNow(from date: Date) {
 		guard isNow else { return }
 		pickedDate = date

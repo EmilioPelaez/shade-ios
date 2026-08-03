@@ -10,28 +10,24 @@ public struct ShadeCalculator {
 		let jd = julianDay(from: date)
 		let t = (jd - 2451545.0) / 36525.0
 
-		// Apparent solar coordinates
 		let longitude = calculateApparentSunLongitude(t: t)
 		let obliquity = calculateObliquity(t: t)
 		let declination = calculateDeclination(longitude: longitude, obliquity: obliquity)
 		let rightAscension = calculateRightAscension(longitude: longitude, obliquity: obliquity)
 
-		// Hour angle: how far the sun is from the local meridian
 		let greenwichMeanSiderealTime = calculateGMST(jd: jd)
 		let localMeanSiderealTime = greenwichMeanSiderealTime + location.longitude / 15.0
 		let hourAngle = localMeanSiderealTime * 15.0 - rightAscension
 
-		// Convert to radians
 		let lat = location.latitude * .pi / 180.0
 		let dec = declination * .pi / 180.0
 		let ha = hourAngle * .pi / 180.0
 
-		// Calculate altitude (elevation)
 		let sinAlt = sin(lat) * sin(dec) + cos(lat) * cos(dec) * cos(ha)
 		let alt = asin(sinAlt)
 		let altitude = alt * 180.0 / .pi
 
-		// Calculate azimuth, measured clockwise from north
+		// Azimuth is measured clockwise from north.
 		let cosAz = (sin(dec) - sin(lat) * sinAlt) / (cos(lat) * cos(alt))
 		let sinAz = -sin(ha) * cos(dec) / cos(alt)
 		var azimuth = atan2(sinAz, cosAz) * 180.0 / .pi
@@ -47,13 +43,11 @@ public struct ShadeCalculator {
 	}
 
 	private static func calculateMeanSunLongitude(t: Double) -> Double {
-		// Geometric mean longitude of the sun (in degrees)
 		let L0 = 280.46646 + (36000.76983 + 0.0003032 * t) * t
 		return L0.truncatingRemainder(dividingBy: 360.0)
 	}
 
 	private static func calculateMeanAnomaly(t: Double) -> Double {
-		// Geometric mean anomaly of the sun (in degrees)
 		357.52911 + (35999.05029 - 0.0001537 * t) * t
 	}
 
@@ -66,14 +60,12 @@ public struct ShadeCalculator {
 	}
 
 	private static func calculateApparentSunLongitude(t: Double) -> Double {
-		// True longitude, corrected for nutation and aberration
 		let trueLongitude = calculateMeanSunLongitude(t: t) + calculateEquationOfCenter(t: t)
 		let omega = (125.04 - 1934.136 * t) * .pi / 180.0
 		return trueLongitude - 0.00569 - 0.00478 * sin(omega)
 	}
 
 	private static func calculateObliquity(t: Double) -> Double {
-		// Mean obliquity of the ecliptic, corrected for nutation
 		let e0 = 23.0 + 26.0 / 60.0 + 21.448 / 3600.0
 		let e = e0 - (46.8150 + (0.00059 - 0.001813 * t) * t) * t / 3600.0
 		let omega = (125.04 - 1934.136 * t) * .pi / 180.0
@@ -101,7 +93,6 @@ public struct ShadeCalculator {
 	}
 
 	private static func calculateGMST(jd: Double) -> Double {
-		// Greenwich Mean Sidereal Time
 		let jd0 = floor(jd + 0.5) - 0.5
 		let h = (jd - jd0) * 24.0
 

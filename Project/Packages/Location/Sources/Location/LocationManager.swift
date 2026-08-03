@@ -34,9 +34,7 @@ public class LocationManager: NSObject {
 
 	/// A single fix, for callers with no view to keep alive — a widget extension
 	/// is woken, asked for a timeline, and torn down, so there is nothing to
-	/// stream into.
-	///
-	/// Returns `nil` rather than throwing when location is unavailable: every
+	/// stream into. Returns `nil` rather than throwing when location is unavailable: every
 	/// caller's fallback is the same, and a widget has no way to report an error.
 	public func getLocation(maximumAge: TimeInterval = 300) async -> CLLocation? {
 		guard isAuthorized else { return nil }

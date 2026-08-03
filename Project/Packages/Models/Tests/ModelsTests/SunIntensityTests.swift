@@ -45,7 +45,6 @@ struct SunIntensityTests {
 		#expect(distance(components(at: elevation), resolved(brightest)) < 0.001)
 	}
 
-	/// Each stop should be reproduced exactly at its own elevation.
 	@Test
 	func interpolationPassesThroughEveryStop() {
 		for stop in SunIntensity.stops {

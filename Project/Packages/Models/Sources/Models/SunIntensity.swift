@@ -11,8 +11,7 @@ public struct SunIntensity {
 		let blue: Double
 	}
 
-	/// Ordered by elevation. Night through astronomical twilight, into the warm
-	/// tones around the horizon, then washing out towards a pale midday sky.
+	/// Ordered by elevation, which the interpolation in `components` relies on.
 	static let stops: [Stop] = [
 		Stop(elevation: -18, red: 0.05, green: 0.05, blue: 0.12),
 		Stop(elevation: -12, red: 0.09, green: 0.09, blue: 0.20),
@@ -46,8 +45,6 @@ public struct SunIntensity {
 		return Color(red: components.red, green: components.green, blue: components.blue)
 	}
 
-	/// How bright the sky reads at this elevation, 0 at deep night to 1 at noon.
-	///
 	/// Weighted for perceived brightness rather than averaged, so the blue-heavy
 	/// twilight tones count as dark rather than as mid-grey.
 	public nonisolated static func luminance(forElevation elevation: Double, cloudCover: Double = 0) -> Double {
@@ -56,7 +53,6 @@ public struct SunIntensity {
 		return luminance(of: components)
 	}
 
-	/// Black or white, whichever stands out against a sky of this brightness.
 	/// Literal rather than semantic, for the same reason the north marker is: the
 	/// sky's brightness has nothing to do with the system appearance.
 	public nonisolated static func contrastingColor(forLuminance luminance: Double) -> Color {

@@ -45,7 +45,6 @@ struct ShadeSizeTests {
 		#expect(abs(size.easting) > 50)
 	}
 
-	/// At 45 degrees the shadow is exactly as long as the post is tall.
 	@Test
 	func shadowMatchesPostHeightAtFortyFiveDegrees() {
 		let size = ShadeSize.calculate(from: SolarPosition(elevation: 45, azimuth: 180))

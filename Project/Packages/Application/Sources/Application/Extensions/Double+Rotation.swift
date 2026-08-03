@@ -1,8 +1,6 @@
 import Foundation
 
 extension Double {
-	/// The nearest multiple of 360, reading the receiver as degrees.
-	///
 	/// Resetting to this rather than to zero turns the post the short way back to
 	/// upright: a rotation of 730 degrees settles at 720, not by unwinding two
 	/// whole turns. Folding the angle at the end of a drag instead would look
@@ -12,7 +10,7 @@ extension Double {
 		(self / 360).rounded() * 360
 	}
 
-	/// The receiver, read as degrees, folded into (-180, 180].
+	/// Folds the receiver, read as degrees, into (-180, 180].
 	///
 	/// Applied to the restored rotation at launch: a persisted angle of several
 	/// turns would otherwise be assigned into an animated transaction and spin the

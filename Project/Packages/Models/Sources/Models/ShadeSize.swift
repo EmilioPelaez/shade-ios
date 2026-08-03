@@ -14,16 +14,13 @@ public struct ShadeSize: Sendable {
 		let azimuthRadians = solarPosition.azimuth * .pi / 180.0
 
 		// For a 1m vertical post, shadow length = 1 / tan(elevation)
-		// If elevation is 0 or negative (sun below horizon), no shadow length
 		guard elevationRadians > 0 else {
 			return ShadeSize(northing: 0, easting: 0)
 		}
 
 		let shadowLength = 1.0 / tan(elevationRadians)
 
-		// Shadow points in opposite direction from sun
-		// Northing: positive = north, negative = south
-		// Easting: positive = east, negative = west
+		// Negated because the shadow points away from the sun.
 		let northing = -shadowLength * cos(azimuthRadians)
 		let easting = -shadowLength * sin(azimuthRadians)
 
