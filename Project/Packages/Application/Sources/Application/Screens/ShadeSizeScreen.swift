@@ -2,6 +2,7 @@ import SwiftUI
 import Logic
 import Models
 import ShadeViews
+import Middleware
 import Location
 import Weather
 import CoreLocation

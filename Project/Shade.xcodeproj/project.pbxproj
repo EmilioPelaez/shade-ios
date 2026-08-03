@@ -10,11 +10,11 @@
 		BCAA000000000000000001AA /* ShadeViews in Frameworks */ = {isa = PBXBuildFile; productRef = BCAA000000000000000002AA /* ShadeViews */; };
 		BCAA000000000000000004AA /* Logic in Frameworks */ = {isa = PBXBuildFile; productRef = BCAA000000000000000005AA /* Logic */; };
 		BCAA000000000000000007AA /* Models in Frameworks */ = {isa = PBXBuildFile; productRef = BCAA000000000000000008AA /* Models */; };
+		BCAA00000000000000000AAA /* Location in Frameworks */ = {isa = PBXBuildFile; productRef = BCAA00000000000000000BAA /* Location */; };
 		BCFB600F30208174002456C4 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BCFB600E30208174002456C4 /* WidgetKit.framework */; };
 		BCFB601130208174002456C4 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BCFB601030208174002456C4 /* SwiftUI.framework */; };
 		BCFB601E30208175002456C4 /* ShadeWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BCFB600C30208174002456C4 /* ShadeWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		BCFCD74A301F7A820075BF18 /* Application in Frameworks */ = {isa = PBXBuildFile; productRef = BCFCD749301F7A820075BF18 /* Application */; };
-		BCAA00000000000000000AAA /* Location in Frameworks */ = {isa = PBXBuildFile; productRef = BCAA00000000000000000BAA /* Location */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -632,13 +632,13 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/Models;
 		};
-		BCFCD748301F7A820075BF18 /* XCLocalSwiftPackageReference "Packages/Application" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/Application;
-		};
 		BCAA00000000000000000CAA /* XCLocalSwiftPackageReference "Packages/Location" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/Location;
+		};
+		BCFCD748301F7A820075BF18 /* XCLocalSwiftPackageReference "Packages/Application" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/Application;
 		};
 /* End XCLocalSwiftPackageReference section */
 
@@ -655,13 +655,13 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = Models;
 		};
-		BCFCD749301F7A820075BF18 /* Application */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = Application;
-		};
 		BCAA00000000000000000BAA /* Location */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Location;
+		};
+		BCFCD749301F7A820075BF18 /* Application */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Application;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

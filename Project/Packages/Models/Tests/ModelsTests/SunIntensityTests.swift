@@ -1,7 +1,6 @@
 import Testing
 import SwiftUI
-import Models
-@testable import ShadeViews
+@testable import Models
 
 struct SunIntensityTests {
 	@Test

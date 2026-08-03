@@ -1,5 +1,4 @@
 import SwiftUI
-import Models
 
 public struct SunIntensity {
 	/// A background color pinned to a solar elevation, in degrees. Colors between
