@@ -36,6 +36,8 @@ public struct ShadeSizeScreen: View {
 	@State private var showLocationPicker = false
 	@Environment(\.location) var location
 	@Environment(\.weather) var weather
+	@Environment(\.enableWeather) private var enableWeather
+	@Environment(\.disableWeather) private var disableWeather
 
 	public init() {
 		// Seeded here rather than in `onAppear`, which fires on every appearance:
@@ -52,6 +54,14 @@ public struct ShadeSizeScreen: View {
 	var coordinate: CLLocationCoordinate2D {
 		guard isHere else { return pickedCoordinate }
 		return location?.coordinate ?? Self.fallbackCoordinate
+	}
+
+	/// The provider only ever reports the current place at the current moment, so
+	/// that's the only combination the sky can honestly reflect. A picked date or
+	/// a picked place renders clear rather than borrowing conditions from
+	/// somewhere — or somewhen — else.
+	var isWeatherRelevant: Bool {
+		isNow && isHere
 	}
 
 	var pickedDate: Date {
@@ -117,9 +127,16 @@ public struct ShadeSizeScreen: View {
 		TimelineView(.periodic(from: .now, by: 1)) { context in
 			content(for: isNow ? context.date : pickedDate)
 		}
-		// Outside the timeline closure: the coordinate doesn't depend on the tick,
-		// and the provider's manager must not be rebuilt once a second.
-		.weatherProvider(for: coordinate)
+		// Outside the timeline closure: relevance doesn't depend on the tick, so
+		// this must not re-evaluate once a second. `initial` covers a launch
+		// straight into Now and Here, where nothing changes to trigger it.
+		.onChange(of: isWeatherRelevant, initial: true) { _, isRelevant in
+			if isRelevant {
+				enableWeather()
+			} else {
+				disableWeather()
+			}
+		}
 		// Presented from outside the timeline so the map isn't torn down and
 		// rebuilt on every tick.
 		.sheet(isPresented: $showLocationPicker) {
@@ -157,9 +174,13 @@ public struct ShadeSizeScreen: View {
 	func content(for date: Date) -> some View {
 		let position = solarPosition(at: date)
 		let aheadPosition = solarPosition(at: date + Self.gradientInterval)
-		// Only the current moment has weather. A picked date renders clear, since
-		// forecasts aren't fetched and a stale sky would be a lie.
-		let cloudCover = isNow ? (weather?.cloudCover ?? 0) : 0
+		// Dropped whenever the reading isn't the reading for what's on screen.
+		// Fetching is already switched off in that case, so this guards against
+		// the last one lingering rather than against a request. Taking the whole
+		// value rather than just the cover also pulls the attribution, which hides
+		// the indicator instead of marking a clear sky as Apple Weather data.
+		let conditions = isWeatherRelevant ? weather : nil
+		let cloudCover = conditions?.cloudCover ?? 0
 
 		return ZStack {
 			TimeOfDayBackground(
@@ -193,8 +214,8 @@ public struct ShadeSizeScreen: View {
 			// legal link has to stay tappable, so this corner does swallow drags.
 			WeatherIndicatorView(
 				cloudCover: cloudCover,
-				markURL: weather?.attribution?.darkMarkURL,
-				legalPageURL: weather?.attribution?.legalPageURL
+				markURL: conditions?.attribution?.darkMarkURL,
+				legalPageURL: conditions?.attribution?.legalPageURL
 			)
 			.paddingLarge()
 			.paddingMedium(.horizontal)

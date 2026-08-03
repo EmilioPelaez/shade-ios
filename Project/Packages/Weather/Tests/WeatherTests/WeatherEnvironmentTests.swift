@@ -23,4 +23,23 @@ struct WeatherEnvironmentTests {
 	func clampsCloudCover(input: Double, expected: Double) {
 		#expect(WeatherConditions(cloudCover: input).cloudCover == expected)
 	}
+
+	/// Calling a toggle with no provider above has to be safe — the screen fires
+	/// these on appear, whether or not anyone is listening.
+	@Test
+	func defaultTogglesDoNothing() {
+		EnvironmentValues().enableWeather()
+		EnvironmentValues().disableWeather()
+	}
+
+	@Test
+	func carriesInjectedToggles() {
+		var enabled = false
+		var values = EnvironmentValues()
+		values.enableWeather = WeatherFetchToggle { enabled = true }
+
+		values.enableWeather()
+
+		#expect(enabled)
+	}
 }

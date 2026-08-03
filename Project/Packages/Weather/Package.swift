@@ -1,24 +1,90 @@
 // swift-tools-version: 6.2
+// swiftlint:disable force_unwrapping
 
 import PackageDescription
 
+let name = "Weather"
+let localPackages: [String] = [
+	"Location",
+]
+let remotePackages: [RemotePackage] = []
+
 let package = Package(
-	name: "Weather",
+	name: name,
 	platforms: [.iOS(.v26), .macOS(.v26)],
 	products: [
 		.library(
-			name: "Weather",
-			targets: ["Weather"],
+			name: name,
+			targets: [name],
 		),
 	],
+	dependencies:
+	localPackages.map { Package.Dependency.package(path: "../" + $0) }
+		+ remotePackages.map(\.packageDependency),
 	targets: [
 		.target(
-			name: "Weather",
-			dependencies: [],
+			name: name,
+			dependencies:
+			localPackages.map { Target.Dependency.byName(name: $0) }
+				+ remotePackages.flatMap(\.targetDependencies),
 		),
 		.testTarget(
-			name: "WeatherTests",
-			dependencies: ["Weather"],
+			name: "\(name)Tests",
+			dependencies: [
+				.byName(name: name),
+			],
 		),
 	],
 )
+
+struct RemotePackage {
+	let url: String
+	let requirement: Requirement
+	let package: String
+	let products: [String]
+
+	init(_ url: String, _ requirement: Requirement) {
+		let urlComponents = url.split(separator: "/")
+		let defaultValue = String(urlComponents[urlComponents.count - 1])
+		self.url = url
+		self.requirement = requirement
+		self.package = defaultValue
+		self.products = [defaultValue]
+	}
+
+	init(_ url: String, _ requirement: Requirement, package: String) {
+		let urlComponents = url.split(separator: "/")
+		let defaultValue = String(urlComponents[urlComponents.count - 1])
+		self.url = url
+		self.requirement = requirement
+		self.package = package
+		self.products = [defaultValue]
+	}
+
+	init(_ url: String, _ requirement: Requirement, package: String? = nil, products: String...) {
+		let urlComponents = url.split(separator: "/")
+		let defaultValue = String(urlComponents[urlComponents.count - 1])
+		self.url = url
+		self.requirement = requirement
+		self.package = package ?? defaultValue
+		self.products = products
+	}
+
+	var packageDependency: Package.Dependency {
+		switch requirement {
+		case let .version(version): .package(url: url, from: .init(version)!)
+		case let .branch(branch): .package(url: url, branch: branch)
+		case let .revision(revision): .package(url: url, revision: revision)
+		}
+	}
+
+	var targetDependencies: [Target.Dependency] {
+		products.map { .product(name: $0, package: package) }
+	}
+
+	enum Requirement {
+		case version(String)
+		case branch(String)
+		case revision(String)
+	}
+}
