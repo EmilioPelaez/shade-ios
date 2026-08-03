@@ -101,7 +101,7 @@ public struct ShadeSizeScreen: View {
 	}
 
 	private func resetRotation() {
-		let upright = Angle.degrees(rotation.degrees.nearestFullTurn)
+		let upright = Angle.degrees(rotation.degrees.nearestQuarterTurn)
 
 		withAnimation(.easeInOut(duration: 0.3)) {
 			rotation = upright

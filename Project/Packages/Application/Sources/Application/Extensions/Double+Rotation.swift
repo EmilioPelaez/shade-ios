@@ -1,13 +1,15 @@
 import Foundation
 
 extension Double {
-	/// Resetting to this rather than to zero turns the post the short way back to
-	/// upright: a rotation of 730 degrees settles at 720, not by unwinding two
-	/// whole turns. Folding the angle at the end of a drag instead would look
-	/// wrong — a square at 80 degrees is identical to one at -10, so the reset
-	/// would then rotate forwards rather than undoing the drag.
-	var nearestFullTurn: Double {
-		(self / 360).rounded() * 360
+	/// The post is a square, so every quarter turn is indistinguishable from
+	/// upright. Snapping to the nearest one travels at most 45 degrees, where
+	/// snapping to a whole turn could unwind up to 180.
+	///
+	/// The trade is that the reset doesn't always undo the drag: from 80 degrees
+	/// the post continues forward to 90 rather than returning to 0. Both land on
+	/// the same silhouette.
+	var nearestQuarterTurn: Double {
+		(self / 90).rounded() * 90
 	}
 
 	/// Folds the receiver, read as degrees, into (-180, 180].
