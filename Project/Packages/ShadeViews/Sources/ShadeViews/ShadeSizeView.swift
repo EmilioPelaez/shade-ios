@@ -12,6 +12,17 @@ public struct ShadeSizeView: View, Animatable {
 	var rotation: Angle
 	/// The sun's elevation in degrees, which drives how dark the post is drawn.
 	var sunElevation: Double
+	/// 0 for clear sky, 1 for overcast. Diffuse light casts a softer, weaker
+	/// shadow, which is what makes an overcast day read as a poor one for a walk.
+	var cloudCover: Double
+
+	/// Edge softness under a clear sky, as a fraction of the post's width.
+	nonisolated private static let clearSkyBlurFactor = 0.01
+	/// How much wider that edge spreads under full overcast.
+	nonisolated private static let cloudBlurSpread = 0.09
+	/// How much of the shadow's weight overcast takes away. Short of 1 on purpose:
+	/// a shadow that disappears entirely reads as "sun below horizon" instead.
+	nonisolated private static let cloudShadowFade = 0.65
 
 	/// The post is at full brightness while the sun is at or above this, so the
 	/// dimming is already underway before the shadow disappears at the horizon.
@@ -63,35 +74,59 @@ public struct ShadeSizeView: View, Animatable {
 
 		// Faded by the same progress as the post, so the shadow thins out as the
 		// sun drops rather than staying solid until it vanishes at the horizon.
-		return scaled * lightProgress
+		return scaled * lightProgress * Self.cloudShadowWeight(for: cloudCover)
 	}
 
-	public init(shadeSize: ShadeSize, rotation: Angle = .zero, sunElevation: Double = 90) {
+	/// Extracted so the cloud mappings can be tested without building a `Canvas`.
+
+	nonisolated static func cloudShadowWeight(for cloudCover: Double) -> Double {
+		1 - cloudShadowFade * min(max(cloudCover, 0), 1)
+	}
+
+	/// Blur radius as a fraction of the post's width.
+	nonisolated static func cloudBlurFactor(for cloudCover: Double) -> Double {
+		clearSkyBlurFactor + cloudBlurSpread * min(max(cloudCover, 0), 1)
+	}
+
+	public init(
+		shadeSize: ShadeSize,
+		rotation: Angle = .zero,
+		sunElevation: Double = 90,
+		cloudCover: Double = 0
+	) {
 		self.shadeSize = shadeSize
 		self.rotation = rotation
 		self.sunElevation = sunElevation
+		self.cloudCover = cloudCover
 	}
 
 	/// A `Canvas` redraws rather than interpolating, so everything that should
 	/// animate — the shadow's extent and the post's own rotation — has to be handed
 	/// to SwiftUI explicitly.
-	public nonisolated var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>> {
+	public nonisolated var animatableData: AnimatablePair<
+		AnimatablePair<Double, Double>,
+		AnimatablePair<AnimatablePair<Double, Double>, Double>
+	> {
 		get {
 			AnimatablePair(
 				AnimatablePair(shadeSize.northing, shadeSize.easting),
-				AnimatablePair(rotation.degrees, sunElevation)
+				AnimatablePair(
+					AnimatablePair(rotation.degrees, sunElevation),
+					cloudCover
+				)
 			)
 		}
 		set {
 			shadeSize = ShadeSize(northing: newValue.first.first, easting: newValue.first.second)
-			rotation = .degrees(newValue.second.first)
-			sunElevation = newValue.second.second
+			rotation = .degrees(newValue.second.first.first)
+			sunElevation = newValue.second.first.second
+			cloudCover = newValue.second.second
 		}
 	}
 
 	public var body: some View {
 		Canvas { context, size in
-			let metrics = Metrics(size: size, rotation: rotation)
+			let metrics = Metrics(size: size, rotation: rotation, cloudCover: cloudCover)
 
 			if castsShadow {
 				// Its own layer, so the blur applies to the shadow alone and leaves
@@ -161,13 +196,15 @@ private extension ShadeSizeView {
 		let squareSize: CGFloat
 		let scale: CGFloat
 		let rotation: Angle
+		let cloudCover: Double
 
-		init(size: CGSize, rotation: Angle) {
+		init(size: CGSize, rotation: Angle, cloudCover: Double = 0) {
 			let minDimension = min(size.width, size.height)
 			center = CGPoint(x: size.width / 2, y: size.height / 2)
 			squareSize = minDimension / 3
 			scale = minDimension / 6
 			self.rotation = rotation
+			self.cloudCover = cloudCover
 		}
 
 		/// Turns the post about its own centre, leaving the canvas axes — and so the
@@ -220,6 +257,14 @@ private extension ShadeSizeView {
 
 #Preview("Sun at horizon") {
 	ShadeSizeView(shadeSize: ShadeSize(northing: -8, easting: -4), sunElevation: 0)
+}
+
+#Preview("Overcast") {
+	ShadeSizeView(shadeSize: ShadeSize(northing: -1.5, easting: -0.8), cloudCover: 1)
+}
+
+#Preview("Partly cloudy") {
+	ShadeSizeView(shadeSize: ShadeSize(northing: -1.5, easting: -0.8), cloudCover: 0.5)
 }
 
 #Preview("Sun below horizon") {

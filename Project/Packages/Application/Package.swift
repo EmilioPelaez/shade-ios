@@ -10,6 +10,7 @@ let localPackages: [String] = [
 	"Models",
 	"ShadeViews",
 	"Location",
+	"Weather",
 	"Middleware",
 ]
 let remotePackages = [

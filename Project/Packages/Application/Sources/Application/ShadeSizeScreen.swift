@@ -3,6 +3,7 @@ import Logic
 import Models
 import ShadeViews
 import Location
+import Weather
 import CoreLocation
 import UIToolKit
 
@@ -12,6 +13,9 @@ public struct ShadeSizeScreen: View {
 	/// How far ahead of the shown time the background gradient reaches: the top of
 	/// the sky is now, the bottom is where it's heading.
 	static let gradientInterval: TimeInterval = 30 * 60
+	/// Weather isn't a sun-speed event; crossfading it as fast as the sun moves
+	/// would read as a glitch rather than as the sky changing.
+	static let weatherAnimationDuration: TimeInterval = 1.5
 	/// Degrees the post turns per point dragged, so a half-screen swipe is about
 	/// a quarter turn.
 	static let degreesPerPoint = 0.5
@@ -37,6 +41,7 @@ public struct ShadeSizeScreen: View {
 	@State private var showTimePicker = false
 	@State private var showLocationPicker = false
 	@Environment(\.location) var location
+	@Environment(\.weather) var weather
 
 	public init() {
 		// Seeded here rather than in `onAppear`, which fires on every appearance:
@@ -124,6 +129,9 @@ public struct ShadeSizeScreen: View {
 		TimelineView(.periodic(from: .now, by: 1)) { context in
 			content(for: isNow ? context.date : pickedDate)
 		}
+		// Outside the timeline closure: the coordinate doesn't depend on the tick,
+		// and the provider's manager must not be rebuilt once a second.
+		.weatherProvider(for: coordinate)
 		// Presented from outside the timeline so the map isn't torn down and
 		// rebuilt on every tick.
 		.sheet(isPresented: $showLocationPicker) {
@@ -162,22 +170,30 @@ public struct ShadeSizeScreen: View {
 
 	func content(for date: Date) -> some View {
 		let position = solarPosition(at: date)
+		let aheadPosition = solarPosition(at: date + Self.gradientInterval)
+		// Only the current moment has weather. A picked date renders clear, since
+		// forecasts aren't fetched and a stale sky would be a lie.
+		let cloudCover = isNow ? (weather?.cloudCover ?? 0) : 0
 
 		return ZStack {
 			TimeOfDayBackground(
 				top: position,
-				bottom: solarPosition(at: date + Self.gradientInterval)
+				bottom: aheadPosition,
+				cloudCover: cloudCover
 			)
 			.animation(.easeInOut(duration: 0.3), value: position)
+			.animation(.easeInOut(duration: Self.weatherAnimationDuration), value: cloudCover)
 
 			VStack(spacing: 0) {
 				Spacer()
 				ShadeSizeView(
 					shadeSize: .calculate(from: position),
 					rotation: rotation,
-					sunElevation: position.elevation
+					sunElevation: position.elevation,
+					cloudCover: cloudCover
 				)
 				.animation(.easeInOut(duration: 0.3), value: position)
+				.animation(.easeInOut(duration: Self.weatherAnimationDuration), value: cloudCover)
 				Spacer()
 			}
 		}
@@ -186,6 +202,17 @@ public struct ShadeSizeScreen: View {
 		// Simultaneous, so the drag doesn't have to wait for the double tap to be
 		// ruled out before it starts tracking.
 		.simultaneousGesture(rotationDrag)
+		.overlay(alignment: .topLeading) {
+			// No `allowsHitTesting(false)` here, unlike the north indicator: the
+			// legal link has to stay tappable, so this corner does swallow drags.
+			WeatherIndicatorView(
+				cloudCover: cloudCover,
+				markURL: weather?.attribution?.darkMarkURL,
+				legalPageURL: weather?.attribution?.legalPageURL
+			)
+			.paddingLarge()
+			.paddingMedium(.horizontal)
+		}
 		.overlay(alignment: .topTrailing) {
 			NorthIndicatorView()
 				.paddingLarge()
@@ -197,6 +224,20 @@ public struct ShadeSizeScreen: View {
 		.safeAreaInset(edge: .bottom) {
 			controls(for: date)
 		}
+		.preference(
+			key: ContrastingColorPreferenceKey.self,
+			value: contrastingColor(top: position, bottom: aheadPosition, cloudCover: cloudCover)
+		)
+	}
+
+	/// Averaged across the gradient's two ends rather than taken from either, so a
+	/// single color has to work against the whole sky on screen.
+	func contrastingColor(top: SolarPosition, bottom: SolarPosition, cloudCover: Double) -> Color {
+		let luminance = [top, bottom]
+			.map { SunIntensity.luminance(forElevation: $0.elevation, cloudCover: cloudCover) }
+			.reduce(0, +) / 2
+
+		return SunIntensity.contrastingColor(forLuminance: luminance)
 	}
 
 	/// The bottom chrome. `safeAreaInset` insets the content above it the way a

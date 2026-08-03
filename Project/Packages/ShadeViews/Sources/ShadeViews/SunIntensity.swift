@@ -27,16 +27,65 @@ public struct SunIntensity {
 		Stop(elevation: 65, red: 1.00, green: 0.98, blue: 0.82),
 	]
 
-	public static func backgroundColor(for solarPosition: SolarPosition) -> Color {
-		backgroundColor(forElevation: solarPosition.elevation)
+	/// How far an overcast sky is pulled toward flat grey.
+	private static let cloudDesaturation = 0.85
+	/// And how much darker it gets on the way.
+	private static let cloudDarkening = 0.25
+
+	public static func backgroundColor(for solarPosition: SolarPosition, cloudCover: Double = 0) -> Color {
+		backgroundColor(forElevation: solarPosition.elevation, cloudCover: cloudCover)
 	}
 
 	/// Elevation is the only input, so callers that interpolate — see
 	/// `TimeOfDayBackground` — can animate the angle and recompute the color.
-	public static func backgroundColor(forElevation elevation: Double) -> Color {
-		let components = components(forElevation: elevation)
+	///
+	/// Cloud is applied after the elevation lookup rather than as a second set of
+	/// stops, so the clear-sky palette stays exactly as it was.
+	public static func backgroundColor(forElevation elevation: Double, cloudCover: Double = 0) -> Color {
+		let components = clouded(components(forElevation: elevation), by: cloudCover)
 
 		return Color(red: components.red, green: components.green, blue: components.blue)
+	}
+
+	/// How bright the sky reads at this elevation, 0 at deep night to 1 at noon.
+	///
+	/// Weighted for perceived brightness rather than averaged, so the blue-heavy
+	/// twilight tones count as dark rather than as mid-grey.
+	public nonisolated static func luminance(forElevation elevation: Double, cloudCover: Double = 0) -> Double {
+		let components = clouded(components(forElevation: elevation), by: cloudCover)
+
+		return luminance(of: components)
+	}
+
+	/// Black or white, whichever stands out against a sky of this brightness.
+	/// Literal rather than semantic, for the same reason the north marker is: the
+	/// sky's brightness has nothing to do with the system appearance.
+	public nonisolated static func contrastingColor(forLuminance luminance: Double) -> Color {
+		luminance < 0.5 ? .white : .black
+	}
+
+	nonisolated private static func luminance(of components: (red: Double, green: Double, blue: Double)) -> Double {
+		0.2126 * components.red + 0.7152 * components.green + 0.0722 * components.blue
+	}
+
+	/// Mixes toward the color's own perceived brightness — a flat grey of the same
+	/// weight — and dims it. Both terms vanish at zero, so a clear sky is untouched.
+	nonisolated static func clouded(
+		_ components: (red: Double, green: Double, blue: Double),
+		by cloudCover: Double
+	) -> (red: Double, green: Double, blue: Double) {
+		let cover = min(max(cloudCover, 0), 1)
+		guard cover > 0 else { return components }
+
+		let grey = luminance(of: components)
+		let mix = cover * cloudDesaturation
+		let dim = 1 - cover * cloudDarkening
+
+		return (
+			red: (components.red + (grey - components.red) * mix) * dim,
+			green: (components.green + (grey - components.green) * mix) * dim,
+			blue: (components.blue + (grey - components.blue) * mix) * dim
+		)
 	}
 
 	private static func components(forElevation elevation: Double) -> (red: Double, green: Double, blue: Double) {
