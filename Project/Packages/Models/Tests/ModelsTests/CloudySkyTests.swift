@@ -41,8 +41,6 @@ struct CloudySkyTests {
 
 	// MARK: Contrast
 
-	/// The whole point of the preference: whatever the sky is doing, the color
-	/// published alongside it has to be readable against it.
 	@Test(arguments: [-20.0, -6.0, -1.0, 0.0, 3.0, 15.0, 60.0])
 	func contrastingColorStaysReadable(elevation: Double) {
 		for cloudCover in [0.0, 0.5, 1.0] {
@@ -63,7 +61,6 @@ struct CloudySkyTests {
 	// MARK: Helpers
 
 	private func components(at elevation: Double) -> (red: Double, green: Double, blue: Double) {
-		// Reached through the public entry point, which is the only way in.
 		let resolved = SunIntensity.backgroundColor(forElevation: elevation).resolve(in: EnvironmentValues())
 
 		return (Double(resolved.red), Double(resolved.green), Double(resolved.blue))

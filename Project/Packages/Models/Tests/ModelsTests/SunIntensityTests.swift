@@ -11,8 +11,6 @@ struct SunIntensityTests {
 		#expect(Set(elevations).count == elevations.count)
 	}
 
-	/// The whole point of the stop table: no visible banding anywhere in the range.
-	/// The previous implementation jumped by 0.85 in one channel at the horizon.
 	@Test
 	func colorIsContinuousAcrossTheFullRange() {
 		var previous: Color.Resolved?
@@ -52,12 +50,8 @@ struct SunIntensityTests {
 		}
 	}
 
-	/// Above the horizon a higher sun reads as a paler sky, so blue never decreases.
-	/// The old implementation dipped to 0.4 at 45 degrees before jumping to 0.8.
-	///
-	/// This holds only in daylight: below the horizon the palette passes through a
-	/// blue-heavy twilight purple on its way to saturated sunrise orange, so blue
-	/// deliberately falls approaching zero elevation.
+	/// Below the horizon the palette passes through a blue-heavy twilight purple on
+	/// its way to saturated sunrise orange, so this holds only in daylight.
 	@Test
 	func blueIncreasesMonotonicallyAboveTheHorizon() {
 		var previous = -Double.infinity

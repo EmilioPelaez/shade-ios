@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// Published upward rather than injected downward because the sky is computed
-/// inside the screen, from a location and a time the screen owns — anything
-/// wrapping it can read this to match, without recomputing the sun.
 public struct ContrastingColorPreferenceKey: PreferenceKey {
 	public static let defaultValue: Color = .primary
 

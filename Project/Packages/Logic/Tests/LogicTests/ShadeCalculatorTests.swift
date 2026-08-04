@@ -17,9 +17,6 @@ struct ShadeCalculatorTests {
 		var description: String { name }
 	}
 
-	/// The calculator agrees with NOAA to well under a hundredth of a degree, so
-	/// a 0.05 degree tolerance still catches any regression in the underlying
-	/// astronomy while tolerating floating point noise.
 	static let tolerance = 0.05
 
 	static let referenceCases: [ReferenceCase] = [
@@ -63,13 +60,12 @@ struct ShadeCalculatorTests {
 		#expect(abs(position.azimuth - reference.azimuth) < Self.tolerance)
 	}
 
-	/// The result depends only on the instant, never on the host time zone, so the
-	/// same instant expressed in different zones must agree. This is what the old
-	/// `secondsFromGMT()` conversion got wrong for dates in another DST period.
+	/// The result depends only on the instant, never on the host time zone. This is
+	/// what the old `secondsFromGMT()` conversion got wrong for dates in another DST
+	/// period.
 	@Test(arguments: ["UTC", "Europe/Madrid", "America/Los_Angeles", "Asia/Tokyo"])
 	func isIndependentOfHostTimeZone(identifier: String) throws {
 		let coordinate = CLLocationCoordinate2D(latitude: 51.5074, longitude: -0.1278)
-		// A January instant, so zones observing DST are on their other offset.
 		let instant = try #require(Self.calendar.date(from: Self.components(2024, 1, 15, 12, 0)))
 
 		var zoned = Calendar(identifier: .gregorian)
@@ -92,7 +88,6 @@ struct ShadeCalculatorTests {
 		let coordinate = CLLocationCoordinate2D(latitude: 40.7128, longitude: -74.0060)
 		let start = try #require(Self.calendar.date(from: Self.components(2024, 3, 21, 0, 0)))
 
-		// Every ten minutes across a full day.
 		for step in 0..<144 {
 			let date = start.addingTimeInterval(TimeInterval(step * 600))
 			let position = ShadeCalculator.calculateSolarPosition(location: coordinate, date: date)

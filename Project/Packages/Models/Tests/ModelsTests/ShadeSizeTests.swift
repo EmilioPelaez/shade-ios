@@ -3,8 +3,6 @@ import Foundation
 import Models
 
 struct ShadeSizeTests {
-	/// The shadow of a 1m post falls opposite the sun, so its compass direction is
-	/// the sun's azimuth turned 180 degrees.
 	struct DirectionCase: Sendable, CustomStringConvertible {
 		let name: String
 		let azimuth: Double

@@ -10,14 +10,8 @@ import UIToolKit
 
 public struct ShadeSizeScreen: View {
 	static let fallbackCoordinate = CLLocationCoordinate2D(latitude: 37.7749, longitude: -122.4194)
-	/// How far ahead of the shown time the background gradient reaches: the top of
-	/// the sky is now, the bottom is where it's heading.
 	static let gradientInterval: TimeInterval = 30 * 60
-	/// Weather isn't a sun-speed event; crossfading it as fast as the sun moves
-	/// would read as a glitch rather than as the sky changing.
 	static let weatherAnimationDuration: TimeInterval = 1.5
-	/// Degrees the post turns per point dragged, so a half-screen swipe is about
-	/// a quarter turn.
 	static let degreesPerPoint = 0.5
 
 	@AppStorage(UserDefaults.Key.IsNow) private var isNow = true
@@ -25,8 +19,6 @@ public struct ShadeSizeScreen: View {
 	@AppStorage(UserDefaults.Key.PickedDate) private var pickedDateInterval = Date.now.timeIntervalSince1970
 	@AppStorage(UserDefaults.Key.PickedLatitude) private var pickedLatitude = ShadeSizeScreen.fallbackCoordinate.latitude
 	@AppStorage(UserDefaults.Key.PickedLongitude) private var pickedLongitude = ShadeSizeScreen.fallbackCoordinate.longitude
-	/// Written at the end of a drag rather than during it, so a rotation doesn't
-	/// hit `UserDefaults` on every frame.
 	@AppStorage(UserDefaults.Key.RotationDegrees) private var storedRotationDegrees = 0.0
 
 	@State private var rotation: Angle = .zero
@@ -40,10 +32,6 @@ public struct ShadeSizeScreen: View {
 	@Environment(\.disableWeather) private var disableWeather
 
 	public init() {
-		// Seeded here rather than in `onAppear`, which fires on every appearance:
-		// the restore should happen once, at launch. Assigning into the live view
-		// would also land in an animated transaction and spin the post round to the
-		// stored angle; folding to (-180, 180] keeps it equivalent but bounded.
 		let stored = UserDefaults.standard.double(forKey: UserDefaults.Key.RotationDegrees)
 		let restored = Angle.degrees(stored.wrappedToHalfTurn)
 
@@ -56,10 +44,6 @@ public struct ShadeSizeScreen: View {
 		return location?.coordinate ?? Self.fallbackCoordinate
 	}
 
-	/// The provider only ever reports the current place at the current moment, so
-	/// that's the only combination the sky can honestly reflect. A picked date or
-	/// a picked place renders clear rather than borrowing conditions from
-	/// somewhere — or somewhen — else.
 	var isWeatherRelevant: Bool {
 		isNow && isHere
 	}
@@ -86,8 +70,6 @@ public struct ShadeSizeScreen: View {
 			get: { pickedCoordinate },
 			set: { newValue in
 				pickedCoordinate = newValue
-				// Choosing on the map is what commits to a fixed location. Opening
-				// the picker and dismissing it without choosing leaves Here alone.
 				isHere = false
 			}
 		)
@@ -98,8 +80,6 @@ public struct ShadeSizeScreen: View {
 	}
 
 	var rotationDrag: some Gesture {
-		// `minimumDistance: 0` removes the default ten point dead zone, which
-		// otherwise swallows the start of the drag and then jumps to catch up.
 		DragGesture(minimumDistance: 0)
 			.onChanged { value in
 				rotation = rotationAtDragStart + .degrees(value.translation.width * Self.degreesPerPoint)
@@ -121,15 +101,9 @@ public struct ShadeSizeScreen: View {
 	}
 
 	public var body: some View {
-		// The timeline is always present, even when showing a picked date, so that
-		// switching modes doesn't change view identity and dismiss a popover the
-		// user just opened.
 		TimelineView(.periodic(from: .now, by: 1)) { context in
 			content(for: isNow ? context.date : pickedDate)
 		}
-		// Outside the timeline closure: relevance doesn't depend on the tick, so
-		// this must not re-evaluate once a second. `initial` covers a launch
-		// straight into Now and Here, where nothing changes to trigger it.
 		.onChange(of: isWeatherRelevant, initial: true) { _, isRelevant in
 			if isRelevant {
 				enableWeather()
@@ -137,8 +111,6 @@ public struct ShadeSizeScreen: View {
 				disableWeather()
 			}
 		}
-		// Presented from outside the timeline so the map isn't torn down and
-		// rebuilt on every tick.
 		.sheet(isPresented: $showLocationPicker) {
 			locationPickerSheet
 		}
@@ -174,16 +146,8 @@ public struct ShadeSizeScreen: View {
 	func content(for date: Date) -> some View {
 		let position = solarPosition(at: date)
 		let aheadPosition = solarPosition(at: date + Self.gradientInterval)
-		// Dropped whenever the reading isn't the reading for what's on screen.
-		// Fetching is already switched off in that case, so this guards against
-		// the last one lingering rather than against a request. Taking the whole
-		// value rather than just the cover also pulls the attribution, which hides
-		// the indicator instead of marking a clear sky as Apple Weather data.
 		let conditions = isWeatherRelevant ? weather : nil
 		let cloudCover = conditions?.cloudCover ?? 0
-		// Resolved once here and shared by everything drawn over the sky, so the
-		// tint, the mark variant and the published preference can't disagree about
-		// how bright the sky currently is.
 		let luminance = skyLuminance(top: position, bottom: aheadPosition, cloudCover: cloudCover)
 		let isSkyDark = SunIntensity.isDark(forLuminance: luminance)
 		let contrastingColor = SunIntensity.contrastingColor(forLuminance: luminance)
@@ -212,19 +176,11 @@ public struct ShadeSizeScreen: View {
 		}
 		.contentShape(Rectangle())
 		.onTapGesture(count: 2, perform: resetRotation)
-		// Simultaneous, so the drag doesn't have to wait for the double tap to be
-		// ruled out before it starts tracking.
 		.simultaneousGesture(rotationDrag)
 		.overlay(alignment: .topLeading) {
-			// No `allowsHitTesting(false)` here, unlike the north indicator: the
-			// legal link has to stay tappable, so this corner does swallow drags.
 			WeatherIndicatorView(
 				cloudCover: cloudCover,
 				temperature: conditions?.temperature,
-				// Apple ships the mark in two colorways for exactly this reason;
-				// which one to use is the same question the tint answers. The names
-				// describe the background the mark is *for*, not the mark's own
-				// color, so the dark one is the pale mark that a night sky needs.
 				markURL: isSkyDark
 					? conditions?.attribution?.darkMarkURL
 					: conditions?.attribution?.lightMarkURL,
@@ -238,8 +194,6 @@ public struct ShadeSizeScreen: View {
 			NorthIndicatorView()
 				.paddingLarge()
 				.paddingMedium(.horizontal)
-				// Applied after the gestures above, so without this it would sit on
-				// top of them and swallow drags started in this corner.
 				.allowsHitTesting(false)
 		}
 		.safeAreaInset(edge: .bottom) {
@@ -248,8 +202,6 @@ public struct ShadeSizeScreen: View {
 		.preference(key: ContrastingColorPreferenceKey.self, value: contrastingColor)
 	}
 
-	/// Averaged across the gradient's two ends rather than taken from either, so a
-	/// single answer has to work against the whole sky on screen.
 	func skyLuminance(top: SolarPosition, bottom: SolarPosition, cloudCover: Double) -> Double {
 		[top, bottom]
 			.map { SunIntensity.luminance(forElevation: $0.elevation, cloudCover: cloudCover) }
@@ -295,7 +247,6 @@ public struct ShadeSizeScreen: View {
 
 	var locationPickerButton: some View {
 		Button {
-			// Seed the map where we're currently showing, without leaving Here mode.
 			pickedCoordinate = coordinate
 			showLocationPicker = true
 		} label: {

@@ -14,10 +14,7 @@ public class WeatherManager {
 
 	private var lastFetch: Date?
 	private var lastCoordinate: CLLocationCoordinate2D?
-	/// Coalesces overlapping calls so a burst of view updates can't fan out into
-	/// several concurrent requests.
 	private var inFlight: Task<Void, Never>?
-	/// The marks never change, so they're fetched once and reused.
 	private var attribution: WeatherAttributionInfo?
 
 	public init() {}
@@ -42,8 +39,6 @@ public class WeatherManager {
 		let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
 
 		do {
-			// `.current` alone, so the hourly and daily payloads this app doesn't
-			// use aren't downloaded.
 			let current = try await service.weather(for: location, including: .current)
 
 			if attribution == nil {
@@ -58,9 +53,8 @@ public class WeatherManager {
 				attribution: attribution
 			)
 		} catch {
-			// Deliberately leaves `conditions` alone. Stale weather reads better
-			// than the sky snapping to clear because the network blinked, and a
-			// failed authorization throws the same way as a dropped connection.
+			// Deliberately leaves `conditions` alone, so a dropped connection doesn't
+			// snap the sky to clear.
 			return
 		}
 	}

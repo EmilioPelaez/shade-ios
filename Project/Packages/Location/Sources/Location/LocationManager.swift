@@ -9,11 +9,7 @@ public class LocationManager: NSObject {
 
 	let locationManager = CLLocationManager()
 
-	/// Whether updates have been asked for. `start()` is typically called while
-	/// authorization is still undetermined, so the request has to be replayed
-	/// once the user answers the prompt.
 	private var isUpdating = false
-	/// Resumed by the delegate, whichever way the single request resolves.
 	private var oneShotContinuation: CheckedContinuation<CLLocation?, Never>?
 
 	override public init() {
@@ -32,21 +28,13 @@ public class LocationManager: NSObject {
 		}
 	}
 
-	/// A single fix, for callers with no view to keep alive — a widget extension
-	/// is woken, asked for a timeline, and torn down, so there is nothing to
-	/// stream into. Returns `nil` rather than throwing when location is unavailable: every
-	/// caller's fallback is the same, and a widget has no way to report an error.
 	public func getLocation(maximumAge: TimeInterval = 300) async -> CLLocation? {
 		guard isAuthorized else { return nil }
 
-		// A recent enough fix is worth more than the seconds a fresh one costs,
-		// and extensions are on a short leash.
 		if let cached = locationManager.location, -cached.timestamp.timeIntervalSinceNow < maximumAge {
 			return cached
 		}
 
-		// A second caller arriving mid-flight abandons the first rather than
-		// leaking it; `requestLocation` only ever reports once.
 		oneShotContinuation?.resume(returning: nil)
 
 		return await withCheckedContinuation { continuation in
@@ -96,8 +84,6 @@ extension LocationManager: CLLocationManagerDelegate {
 		}
 	}
 
-	/// Without this a failed `requestLocation` would leave the continuation
-	/// suspended forever, hanging whatever awaited it.
 	nonisolated public func locationManager(_: CLLocationManager, didFailWithError _: Error) {
 		Task { @MainActor [self] in
 			self.finishOneShot(with: nil)

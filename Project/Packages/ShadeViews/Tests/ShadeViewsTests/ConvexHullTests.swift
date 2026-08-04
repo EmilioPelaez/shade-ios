@@ -36,7 +36,6 @@ struct ConvexHullTests {
 		}
 	}
 
-	/// The post and its offset copy: a diagonal offset yields a six-sided silhouette.
 	@Test
 	func hullOfTwoOffsetSquaresIsSixSided() {
 		let offset = Self.unitSquare.map { CGPoint(x: $0.x + 20, y: $0.y + 20) }
@@ -51,8 +50,6 @@ struct ConvexHullTests {
 		#expect(points.convexHull.count == count)
 	}
 
-	/// Zero shadow offset means every point is duplicated; the hull must still be
-	/// the square rather than crashing or collapsing.
 	@Test
 	func duplicatePointsCollapseToTheSquare() {
 		#expect((Self.unitSquare + Self.unitSquare).convexHull.count == 4)

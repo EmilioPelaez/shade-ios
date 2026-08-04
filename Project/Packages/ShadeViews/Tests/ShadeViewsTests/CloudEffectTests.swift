@@ -37,8 +37,6 @@ struct CloudEffectTests {
 		#expect(zip(steps, steps.dropFirst()).allSatisfy { $1 < $0 })
 	}
 
-	/// Never to nothing: a shadow that vanishes entirely reads as night, which is
-	/// the opposite of what an overcast midday should say.
 	@Test
 	func shadowSurvivesFullOvercast() {
 		#expect(ShadeSizeView.cloudShadowWeight(for: 1) > 0.2)

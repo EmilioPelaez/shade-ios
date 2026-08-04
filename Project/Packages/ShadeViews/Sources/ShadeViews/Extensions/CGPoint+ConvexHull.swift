@@ -1,8 +1,6 @@
 import CoreGraphics
 
 extension [CGPoint] {
-	/// Andrew's monotone chain algorithm. Returns the hull vertices in order,
-	/// ready to be stroked or filled as a path.
 	var convexHull: [CGPoint] {
 		guard count > 2 else { return self }
 
@@ -32,7 +30,6 @@ extension [CGPoint] {
 		return lower + upper
 	}
 
-	/// The cross product of `oa` and `ob`. Positive when the turn is counter-clockwise.
 	private func cross(_ o: CGPoint, _ a: CGPoint, _ b: CGPoint) -> Double {
 		(a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
 	}

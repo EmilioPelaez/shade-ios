@@ -1,12 +1,9 @@
 import SwiftUI
 import Models
 
-/// Drawn as a vertical gradient between two moments so the transition through
-/// dawn or dusk reads as a sweep rather than a wash.
 public struct TimeOfDayBackground: View, Animatable {
 	var topElevation: Double
 	var bottomElevation: Double
-	/// 0 for clear sky, 1 for overcast.
 	var cloudCover: Double
 
 	public init(top: SolarPosition, bottom: SolarPosition, cloudCover: Double = 0) {
@@ -15,9 +12,6 @@ public struct TimeOfDayBackground: View, Animatable {
 		self.cloudCover = cloudCover
 	}
 
-	/// `LinearGradient` isn't animatable, so interpolating it directly does
-	/// nothing. Interpolating the two sun elevations instead — and deriving the
-	/// colors from them each frame — gives an actual crossfade.
 	public nonisolated var animatableData: AnimatablePair<AnimatablePair<Double, Double>, Double> {
 		get { AnimatablePair(AnimatablePair(topElevation, bottomElevation), cloudCover) }
 		set {

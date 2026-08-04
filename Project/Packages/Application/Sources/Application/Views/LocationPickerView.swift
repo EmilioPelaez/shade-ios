@@ -2,8 +2,6 @@ import SwiftUI
 import MapKit
 import UIToolKit
 
-/// `MapReader` converts the tap location into a coordinate, so no UIKit bridging
-/// or custom gesture handling is needed.
 struct LocationPickerView: View {
 	@Binding var coordinate: CLLocationCoordinate2D
 	@State private var camera: MapCameraPosition

@@ -3,42 +3,22 @@ import Models
 import CGMath
 
 public struct ShadeSizeView: View, Animatable {
-	/// Debug only: draws `lightProgress` over the post. Flip to true to inspect it.
 	static let showsLightProgress = false
 
 	var shadeSize: ShadeSize
-	/// How far the post is turned about its own axis. The shadow's direction is set
-	/// by the sun, so this changes the silhouette without moving where it falls.
 	var rotation: Angle
 	var sunElevation: Double
-	/// 0 for clear sky, 1 for overcast.
 	var cloudCover: Double
-	/// The post's width as a fraction of the canvas's shorter side. The shadow is
-	/// scaled from it, so this sizes the whole drawing — worth raising somewhere
-	/// small, like a widget, where the default leaves the post too fine to read.
 	var postWidthFraction: Double
 
 	nonisolated private static let clearSkyBlurFactor = 0.01
 	nonisolated private static let cloudBlurSpread = 0.09
-	/// How much of the shadow's weight overcast takes away. Short of 1 on purpose:
-	/// a shadow that disappears entirely reads as "sun below horizon" instead.
 	nonisolated private static let cloudShadowFade = 0.65
 
-	/// The post is at full brightness while the sun is at or above this, so the
-	/// dimming is already underway before the shadow disappears at the horizon.
 	private static let fullBrightnessElevation = 3.0
-	/// Fully dark at or below this. Near the horizon the sun drops roughly a
-	/// quarter degree per minute, so half a degree is a couple of minutes past
-	/// the point where the shadow stops being cast.
 	private static let fullDarknessElevation = -0.5
-	/// The bottom of the range rather than a clamp on it: at night the sky is
-	/// nearly black too, and a post drawn at zero brightness would disappear into
-	/// it entirely. Interpolating into this floor keeps the fade smooth all the way
-	/// down, where clamping afterwards would flatten out before the sun had set.
 	private static let minimumBrightness = 0.25
 
-	/// Drives both the post's brightness and the shadow's weight, so the two fade
-	/// together.
 	var lightProgress: Double {
 		let span = Self.fullBrightnessElevation - Self.fullDarknessElevation
 
@@ -49,17 +29,12 @@ public struct ShadeSizeView: View, Animatable {
 		Self.minimumBrightness + (1 - Self.minimumBrightness) * lightProgress
 	}
 
-	/// Below the horizon `ShadeSize` collapses to zero and the hull degenerates to
-	/// the post's own square, whose sharp corners would show through the post's
-	/// rounded ones. The threshold is in metres, well under a pixel once scaled,
-	/// so a shadow shrinking towards nothing still fades out smoothly.
+	/// Below the horizon the hull degenerates to the post's own square, whose sharp
+	/// corners would show through the post's rounded ones.
 	var castsShadow: Bool {
 		hypot(shadeSize.northing, shadeSize.easting) > 0.001
 	}
 
-	/// The shadow deepens as text scales up: someone who has asked for larger type
-	/// likely wants more contrast between the shadow and the sky behind it.
-	///
 	/// Scaled as a percentage rather than as the 0...1 opacity directly, because
 	/// `ScaledMetric` rounds and a fractional base would collapse to a constant.
 	@ScaledMetric private var typeScale = 100.0
@@ -70,8 +45,6 @@ public struct ShadeSizeView: View, Animatable {
 		let clampedTypeScale = max(100, typeScale)
 		let scaled = min(Self.baseShadowOpacity * (clampedTypeScale / 100 * 3), 1)
 
-		// Faded by the same progress as the post, so the shadow thins out as the
-		// sun drops rather than staying solid until it vanishes at the horizon.
 		return scaled * lightProgress * Self.cloudShadowWeight(for: cloudCover)
 	}
 
@@ -79,7 +52,6 @@ public struct ShadeSizeView: View, Animatable {
 		1 - cloudShadowFade * min(max(cloudCover, 0), 1)
 	}
 
-	/// Blur radius as a fraction of the post's width.
 	nonisolated static func cloudBlurFactor(for cloudCover: Double) -> Double {
 		clearSkyBlurFactor + cloudBlurSpread * min(max(cloudCover, 0), 1)
 	}
@@ -99,8 +71,7 @@ public struct ShadeSizeView: View, Animatable {
 	}
 
 	/// A `Canvas` redraws rather than interpolating, so everything that should
-	/// animate — the shadow's extent and the post's own rotation — has to be handed
-	/// to SwiftUI explicitly.
+	/// animate has to be handed to SwiftUI explicitly.
 	public nonisolated var animatableData: AnimatablePair<
 		AnimatablePair<Double, Double>,
 		AnimatablePair<AnimatablePair<Double, Double>, Double>
@@ -132,8 +103,6 @@ public struct ShadeSizeView: View, Animatable {
 			)
 
 			if castsShadow {
-				// Its own layer, so the blur applies to the shadow alone and leaves
-				// the post drawn on top of it crisp.
 				context.drawLayer { layer in
 					layer.addFilter(.blur(radius: metrics.shadowBlurRadius))
 					layer.fill(
@@ -144,9 +113,8 @@ public struct ShadeSizeView: View, Animatable {
 			}
 			context.fill(
 				postPath(for: metrics),
-				// Mixed in device space rather than perceptual: perceptual mixing
-				// crushes the dark end, so a brightness of 0.1 came out effectively
-				// black and the floor below did nothing.
+				// Perceptual mixing crushes the dark end, rendering low brightness
+				// values as effectively black.
 				with: .color(.blue.mix(with: .black, by: 1 - postBrightness, in: .device))
 			)
 
@@ -162,7 +130,7 @@ public struct ShadeSizeView: View, Animatable {
 	}
 
 	/// The post, plus the same square translated by the shadow offset, wrapped in
-	/// their convex hull — the silhouette an extruded post casts on the ground.
+	/// their convex hull.
 	private func shadowPath(for metrics: Metrics) -> Path {
 		let translation = CGPoint(
 			x: shadeSize.easting * metrics.scale,
@@ -204,25 +172,19 @@ private extension ShadeSizeView {
 			let minDimension = min(size.width, size.height)
 			center = CGPoint(x: size.width / 2, y: size.height / 2)
 			squareSize = minDimension * postWidthFraction
-			// A metre of shadow is drawn at half the post's width. The post is a
-			// metre across, so the shadow is deliberately compressed — that keeps
-			// low-sun shadows nearer the canvas. Tied to the post rather than to the
-			// canvas so changing the post's size scales the whole drawing together.
+			// A metre of shadow is drawn at half the post's width, compressing the
+			// shadow so low-sun shadows stay nearer the canvas.
 			scale = squareSize / 2
 			self.rotation = rotation
 			self.cloudCover = cloudCover
 		}
 
-		/// Turns the post about its own centre, leaving the canvas axes — and so the
-		/// compass directions the shadow is measured in — untouched.
 		var rotationTransform: CGAffineTransform {
 			CGAffineTransform(translationX: center.x, y: center.y)
 				.rotated(by: rotation.radians)
 				.translatedBy(x: -center.x, y: -center.y)
 		}
 
-		/// Proportional to the post rather than fixed, so it reads the same at any
-		/// canvas size.
 		var shadowBlurRadius: CGFloat {
 			squareSize * 0.02
 		}

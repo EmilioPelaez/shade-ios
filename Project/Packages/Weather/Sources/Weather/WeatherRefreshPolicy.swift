@@ -1,14 +1,8 @@
 import CoreLocation
 import Foundation
 
-/// The screen re-evaluates once a second, and WeatherKit bills per request, so
-/// the answer is almost always no. `now` is a parameter rather than read from
-/// the clock so this stays a pure function and its tests need no waiting.
 struct WeatherRefreshPolicy: Sendable {
-	/// Roughly how often WeatherKit's own current conditions change; asking more
-	/// often returns the same values.
 	var minimumInterval: TimeInterval = 15 * 60
-	/// Weather doesn't meaningfully differ across a few kilometres.
 	var minimumDistance: CLLocationDistance = 5_000
 
 	func shouldRefresh(

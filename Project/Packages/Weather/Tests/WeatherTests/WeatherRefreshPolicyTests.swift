@@ -18,8 +18,6 @@ struct WeatherRefreshPolicyTests {
 		))
 	}
 
-	/// The screen re-evaluates once a second; without this the app would issue
-	/// roughly 86,400 requests a day against a 500,000 a month allowance.
 	@Test(arguments: [1.0, 60.0, 300.0, 840.0])
 	func refusesSoonAfterAFetch(elapsed: TimeInterval) {
 		#expect(!Self.policy.shouldRefresh(
@@ -40,8 +38,6 @@ struct WeatherRefreshPolicyTests {
 		))
 	}
 
-	/// Moving far enough matters more than elapsed time — the weather where you
-	/// are now is not the weather where you were.
 	@Test
 	func refreshesAfterALongMoveRegardlessOfTime() {
 		let paris = CLLocationCoordinate2D(latitude: 48.8566, longitude: 2.3522)

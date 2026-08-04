@@ -2,15 +2,6 @@ import Pow
 import SwiftUI
 import UIToolKit
 
-/// Takes the mark and legal URLs rather than a WeatherKit type so this package
-/// stays presentational. Apple requires both the mark and a link to the legal
-/// page wherever WeatherKit data is shown, so the view renders nothing at all
-/// unless it has them — better to omit the indicator than to show the data
-/// without its attribution.
-///
-/// Nothing is drawn behind the content: it sits straight on the sky, so `tint`
-/// does all of the contrast work and the caller owns picking one that reads
-/// against the sky currently on screen.
 public struct WeatherIndicatorView: View {
 	let cloudCover: Double
 	let temperature: Measurement<UnitTemperature>?
@@ -37,7 +28,6 @@ public struct WeatherIndicatorView: View {
 		self.tint = tint
 	}
 
-	/// Three bands is as much as the visualization itself distinguishes.
 	var symbolName: String {
 		switch cloudCover {
 		case ..<0.25: "sun.max.fill"
@@ -46,8 +36,6 @@ public struct WeatherIndicatorView: View {
 		}
 	}
 
-	/// Whole degrees: the visualization is approximate, and a decimal would imply
-	/// a precision nothing else on the screen claims.
 	var temperatureText: String? {
 		guard let temperature else { return nil }
 
@@ -70,38 +58,25 @@ public struct WeatherIndicatorView: View {
 		return "\(temperatureText). \(cover) \(source)"
 	}
 
-	/// Both URLs or nothing, so the two can't disagree about whether there is an
-	/// indicator to show.
 	var isVisible: Bool {
 		markURL != nil && legalPageURL != nil
 	}
 
 	public var body: some View {
-		// A container the conditional content can transition inside of. Empty it
-		// has no size, so this lays out exactly as returning nothing did.
 		ZStack {
 			if let markURL, let legalPageURL {
 				content(markURL: markURL, legalPageURL: legalPageURL)
-					// Symmetric: one angle covers both halves, since the transition
-					// animates in from it and back out towards it. The indicator
-					// leaves by the door it came in.
 					.transition(
 						.movingParts.move(angle: .degrees(0))
 							.combined(with: .opacity)
 					)
 			}
 		}
-		// Nothing in this transition carries its own timing, so unlike the poof
-		// version, this is the only thing driving it.
 		.animation(.easeInOut(duration: 0.3), value: isVisible)
 	}
 
 	private func content(markURL: URL, legalPageURL: URL) -> some View {
-		// Leading rather than centered: the indicator is anchored to a corner, so
-		// the two rows sharing a left edge is what makes them read as one block.
 		VStack(alignment: .leading, spacing: spacing) {
-			// Baseline rather than centered, so the symbol sits on the same line the
-			// temperature does instead of floating against its cap height.
 			HStack(alignment: .firstTextBaseline, spacing: spacing) {
 				Image(systemName: symbolName)
 					.font(.system(size: symbolSize))
@@ -113,12 +88,10 @@ public struct WeatherIndicatorView: View {
 				}
 			}
 
-			// The mark is served, never bundled — Apple can change it.
 			Link(destination: legalPageURL) {
 				AsyncImage(url: markURL) { image in
 					image.resizable().scaledToFit()
 				} placeholder: {
-					// Same footprint as the loaded mark, so nothing shifts.
 					Color.clear
 				}
 				.frame(width: markWidth, height: markHeight)
