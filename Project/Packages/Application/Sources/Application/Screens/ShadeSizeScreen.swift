@@ -113,13 +113,14 @@ public struct ShadeSizeScreen: View {
 		let luminance = skyLuminance(top: position, bottom: aheadPosition, cloudCover: cloudCover)
 		let isSkyDark = SunIntensity.isDark(forLuminance: luminance)
 		let contrastingColor = SunIntensity.contrastingColor(forLuminance: luminance)
-
+		
 		return ZStack {
 			TimeOfDayBackground(
 				top: position,
 				bottom: aheadPosition,
 				cloudCover: cloudCover
 			)
+			.ignoresSafeArea()
 			.animation(.easeInOut(duration: 0.3), value: position)
 			.animation(.easeInOut(duration: Self.weatherAnimationDuration), value: cloudCover)
 

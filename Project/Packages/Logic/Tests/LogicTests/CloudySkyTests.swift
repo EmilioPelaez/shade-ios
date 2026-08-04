@@ -1,6 +1,7 @@
 import Testing
 import SwiftUI
-@testable import Models
+import Models
+@testable import Logic
 
 struct CloudySkyTests {
 	// MARK: Sky

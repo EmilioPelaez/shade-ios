@@ -5,6 +5,7 @@ import PackageDescription
 
 let name = "ShadeViews"
 let localPackages: [String] = [
+	"Logic",
 	"Models",
 ]
 let remotePackages = [

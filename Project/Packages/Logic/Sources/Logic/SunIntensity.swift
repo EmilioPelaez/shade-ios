@@ -1,6 +1,7 @@
 import SwiftUI
+import Models
 
-public struct SunIntensity {
+public enum SunIntensity {
 	struct Stop {
 		let elevation: Double
 		let red: Double

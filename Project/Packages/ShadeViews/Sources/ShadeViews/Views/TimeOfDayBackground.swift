@@ -1,4 +1,5 @@
 import SwiftUI
+import Logic
 import Models
 
 public struct TimeOfDayBackground: View, Animatable {
@@ -30,7 +31,6 @@ public struct TimeOfDayBackground: View, Animatable {
 			startPoint: .top,
 			endPoint: .bottom
 		)
-		.ignoresSafeArea()
 	}
 }
 
