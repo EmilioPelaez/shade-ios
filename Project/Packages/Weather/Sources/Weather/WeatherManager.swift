@@ -52,7 +52,11 @@ public class WeatherManager {
 
 			lastFetch = .now
 			lastCoordinate = coordinate
-			conditions = WeatherConditions(cloudCover: current.cloudCover, attribution: attribution)
+			conditions = WeatherConditions(
+				cloudCover: current.cloudCover,
+				temperature: current.temperature,
+				attribution: attribution
+			)
 		} catch {
 			// Deliberately leaves `conditions` alone. Stale weather reads better
 			// than the sky snapping to clear because the network blinked, and a

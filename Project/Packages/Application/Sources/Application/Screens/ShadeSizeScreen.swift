@@ -181,6 +181,12 @@ public struct ShadeSizeScreen: View {
 		// the indicator instead of marking a clear sky as Apple Weather data.
 		let conditions = isWeatherRelevant ? weather : nil
 		let cloudCover = conditions?.cloudCover ?? 0
+		// Resolved once here and shared by everything drawn over the sky, so the
+		// tint, the mark variant and the published preference can't disagree about
+		// how bright the sky currently is.
+		let luminance = skyLuminance(top: position, bottom: aheadPosition, cloudCover: cloudCover)
+		let isSkyDark = SunIntensity.isDark(forLuminance: luminance)
+		let contrastingColor = SunIntensity.contrastingColor(forLuminance: luminance)
 
 		return ZStack {
 			TimeOfDayBackground(
@@ -214,8 +220,16 @@ public struct ShadeSizeScreen: View {
 			// legal link has to stay tappable, so this corner does swallow drags.
 			WeatherIndicatorView(
 				cloudCover: cloudCover,
-				markURL: conditions?.attribution?.darkMarkURL,
-				legalPageURL: conditions?.attribution?.legalPageURL
+				temperature: conditions?.temperature,
+				// Apple ships the mark in two colorways for exactly this reason;
+				// which one to use is the same question the tint answers. The names
+				// describe the background the mark is *for*, not the mark's own
+				// color, so the dark one is the pale mark that a night sky needs.
+				markURL: isSkyDark
+					? conditions?.attribution?.darkMarkURL
+					: conditions?.attribution?.lightMarkURL,
+				legalPageURL: conditions?.attribution?.legalPageURL,
+				tint: contrastingColor
 			)
 			.paddingLarge()
 			.paddingMedium(.horizontal)
@@ -231,20 +245,15 @@ public struct ShadeSizeScreen: View {
 		.safeAreaInset(edge: .bottom) {
 			controls(for: date)
 		}
-		.preference(
-			key: ContrastingColorPreferenceKey.self,
-			value: contrastingColor(top: position, bottom: aheadPosition, cloudCover: cloudCover)
-		)
+		.preference(key: ContrastingColorPreferenceKey.self, value: contrastingColor)
 	}
 
 	/// Averaged across the gradient's two ends rather than taken from either, so a
-	/// single color has to work against the whole sky on screen.
-	func contrastingColor(top: SolarPosition, bottom: SolarPosition, cloudCover: Double) -> Color {
-		let luminance = [top, bottom]
+	/// single answer has to work against the whole sky on screen.
+	func skyLuminance(top: SolarPosition, bottom: SolarPosition, cloudCover: Double) -> Double {
+		[top, bottom]
 			.map { SunIntensity.luminance(forElevation: $0.elevation, cloudCover: cloudCover) }
 			.reduce(0, +) / 2
-
-		return SunIntensity.contrastingColor(forLuminance: luminance)
 	}
 
 	func controls(for date: Date) -> some View {

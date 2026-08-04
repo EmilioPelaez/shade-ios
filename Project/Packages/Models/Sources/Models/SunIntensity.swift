@@ -56,7 +56,14 @@ public struct SunIntensity {
 	/// Literal rather than semantic, for the same reason the north marker is: the
 	/// sky's brightness has nothing to do with the system appearance.
 	public nonisolated static func contrastingColor(forLuminance luminance: Double) -> Color {
-		luminance < 0.5 ? .white : .black
+		isDark(forLuminance: luminance) ? .white : .black
+	}
+
+	/// The same question `contrastingColor(forLuminance:)` asks, answered without
+	/// a `Color` — for callers choosing between two assets rather than tinting,
+	/// where comparing colors would be the wrong way to ask it.
+	public nonisolated static func isDark(forLuminance luminance: Double) -> Bool {
+		luminance < 0.5
 	}
 
 	nonisolated private static func luminance(of components: (red: Double, green: Double, blue: Double)) -> Double {

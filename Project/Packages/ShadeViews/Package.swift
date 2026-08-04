@@ -9,6 +9,7 @@ let localPackages: [String] = [
 ]
 let remotePackages = [
 	RemotePackage("https://github.com/EmilioPelaez/ToolKit", .version("0.0.0"), products: "ToolKit", "UIToolKit"),
+	RemotePackage("https://github.com/EmergeTools/Pow", .version("1.0.6")),
 ]
 
 let package = Package(
