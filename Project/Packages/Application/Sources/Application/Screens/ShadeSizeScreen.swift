@@ -11,12 +11,14 @@ import UIToolKit
 public struct ShadeSizeScreen: View {
 	static let gradientInterval: TimeInterval = 30 * 60
 	static let weatherAnimationDuration: TimeInterval = 1.5
+	static let headingAnimationDuration: TimeInterval = 0.25
 
 	@AppStorage(UserDefaults.Key.IsNow) private var isNow = true
 	@AppStorage(UserDefaults.Key.IsHere) private var isHere = true
 	@AppStorage(UserDefaults.Key.PickedDate) private var pickedDateInterval = Date.now.timeIntervalSince1970
 	@AppStorage(UserDefaults.Key.PickedLatitude) private var pickedLatitude: Double?
 	@AppStorage(UserDefaults.Key.PickedLongitude) private var pickedLongitude: Double?
+	@AppStorage(UserDefaults.Key.CompassEnabled) private var isCompassEnabled = false
 
 	/// Published by the sky, which is the only thing that knows how bright the
 	/// background under the chrome is.
@@ -24,13 +26,28 @@ public struct ShadeSizeScreen: View {
 	@State private var showDatePicker = false
 	@State private var showTimePicker = false
 	@State private var showLocationPicker = false
+	@State private var userRotation: Angle
+	/// The compass reading, unwrapped so that crossing north doesn't send the
+	/// scene the long way round.
+	@State private var trackedHeading: Angle?
 	@Environment(\.location) var location
 	@Environment(\.requestLocation) var requestLocation
 	@Environment(\.weather) var weather
 	@Environment(\.enableWeather) private var enableWeather
 	@Environment(\.disableWeather) private var disableWeather
+	@Environment(\.heading) private var heading
+	@Environment(\.enableHeading) private var enableHeading
+	@Environment(\.disableHeading) private var disableHeading
 
-	public init() {}
+	public init() {
+		let stored = UserDefaults.standard.double(forKey: UserDefaults.Key.RotationDegrees)
+
+		_userRotation = State(initialValue: Angle.degrees(stored).wrappedToHalfTurn)
+	}
+
+	var rotation: SceneRotation {
+		SceneRotation(userRotation: userRotation, heading: isCompassEnabled ? trackedHeading : nil)
+	}
 
 	var coordinate: CLLocationCoordinate2D? {
 		guard isHere else { return pickedCoordinate }
@@ -90,6 +107,14 @@ public struct ShadeSizeScreen: View {
 				disableWeather()
 			}
 		}
+		.onChange(of: isCompassEnabled, initial: true) { _, isEnabled in
+			if isEnabled {
+				enableHeading()
+			} else {
+				disableHeading()
+			}
+		}
+		.onChange(of: heading, initial: true, track(_:_:))
 		.sheet(isPresented: $showLocationPicker) {
 			locationPickerSheet
 		}
@@ -132,7 +157,12 @@ public struct ShadeSizeScreen: View {
 			.animation(.easeInOut(duration: 0.3), value: position)
 			.animation(.easeInOut(duration: Self.weatherAnimationDuration), value: cloudCover)
 
-			InteractiveShadeSizeView(solarPosition: position, cloudCover: cloudCover)
+			InteractiveShadeSizeView(
+				solarPosition: position,
+				cloudCover: cloudCover,
+				heading: rotation.heading,
+				userRotation: $userRotation
+			)
 		}
 		.overlay(alignment: .topLeading) {
 			WeatherIndicatorView(conditions: conditions)
@@ -141,10 +171,9 @@ public struct ShadeSizeScreen: View {
 			.environment(\.colorScheme, contrastingScheme)
 		}
 		.overlay(alignment: .topTrailing) {
-			NorthIndicatorView()
+			compassButton
 				.paddingLarge()
 				.paddingMedium(.horizontal)
-				.allowsHitTesting(false)
 				.environment(\.colorScheme, contrastingScheme)
 		}
 		.safeAreaInset(edge: .bottom) {
@@ -170,6 +199,19 @@ public struct ShadeSizeScreen: View {
 		}
 		.paddingLarge(.horizontal)
 		.paddingMedium(.vertical)
+	}
+
+	var compassButton: some View {
+		Button {
+			isCompassEnabled.toggle()
+		} label: {
+			NorthIndicatorView()
+				.squarize()
+				.contentShape(Rectangle())
+				.rotationEffect(rotation.sceneAngle)
+		}
+		.buttonStyle(.plain)
+		.accessibilityHint(isCompassEnabled ? "Stops following the compass" : "Turns with the compass")
 	}
 
 	var nowButton: some View {
@@ -228,6 +270,23 @@ public struct ShadeSizeScreen: View {
 				.frame(width: 240)
 				.padding()
 				.presentationCompactAdaptation(.popover)
+		}
+	}
+
+	private func track(_: Angle?, _ newHeading: Angle?) {
+		guard let newHeading else {
+			trackedHeading = nil
+			return
+		}
+		guard let trackedHeading else {
+			withAnimation(.easeOut(duration: Self.headingAnimationDuration)) {
+				self.trackedHeading = newHeading.wrappedToHalfTurn
+			}
+			return
+		}
+
+		withAnimation(.easeOut(duration: Self.headingAnimationDuration)) {
+			self.trackedHeading = newHeading.continuing(from: trackedHeading)
 		}
 	}
 

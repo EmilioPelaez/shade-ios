@@ -10,22 +10,17 @@ struct InteractiveShadeSizeView: View {
 
 	let solarPosition: SolarPosition
 	let cloudCover: Double
+	let heading: Angle?
+
+	@Binding var userRotation: Angle
+
+	var rotation: SceneRotation {
+		SceneRotation(userRotation: userRotation, heading: heading)
+	}
 
 	@AppStorage(UserDefaults.Key.RotationDegrees) private var storedRotationDegrees = 0.0
 
-	@State private var rotation: Angle
-	@State private var rotationAtDragStart: Angle
-
-	init(solarPosition: SolarPosition, cloudCover: Double) {
-		self.solarPosition = solarPosition
-		self.cloudCover = cloudCover
-
-		let stored = UserDefaults.standard.double(forKey: UserDefaults.Key.RotationDegrees)
-		let restored = Angle.degrees(stored.wrappedToHalfTurn)
-
-		_rotation = State(initialValue: restored)
-		_rotationAtDragStart = State(initialValue: restored)
-	}
+	@State private var rotationAtDragStart: Angle?
 
 	var body: some View {
 		VStack(spacing: 0) {
@@ -41,7 +36,8 @@ struct InteractiveShadeSizeView: View {
 	var shadeSizeView: some View {
 		ShadeSizeView(
 			shadeSize: .calculate(from: solarPosition),
-			rotation: rotation,
+			rotation: rotation.sceneAngle,
+			postRotation: rotation.postAngle,
 			sunElevation: solarPosition.elevation,
 			cloudCover: cloudCover
 		)
@@ -52,35 +48,56 @@ struct InteractiveShadeSizeView: View {
 	var rotationDrag: some Gesture {
 		DragGesture(minimumDistance: 0)
 			.onChanged { value in
-				rotation = rotationAtDragStart + .degrees(value.translation.width * Self.degreesPerPoint)
+				let start = rotationAtDragStart ?? userRotation
+				rotationAtDragStart = start
+				userRotation = start + .degrees(value.translation.width * Self.degreesPerPoint)
 			}
 			.onEnded { _ in
-				rotationAtDragStart = rotation
-				storedRotationDegrees = rotation.degrees
+				rotationAtDragStart = nil
+				storedRotationDegrees = userRotation.degrees
 			}
 	}
 
 	private func resetRotation() {
-		let upright = Angle.degrees(rotation.degrees.nearestQuarterTurn)
+		let upright = userRotation.nearestQuarterTurn
 
 		withAnimation(.easeInOut(duration: Self.resetAnimationDuration)) {
-			rotation = upright
+			userRotation = upright
 		}
-		rotationAtDragStart = upright
+		rotationAtDragStart = nil
 		storedRotationDegrees = upright.degrees
 	}
 }
 
 #Preview("Sun high") {
+	@Previewable @State var userRotation = Angle.zero
+
 	InteractiveShadeSizeView(
 		solarPosition: SolarPosition(elevation: 40, azimuth: 150),
-		cloudCover: 0
+		cloudCover: 0,
+		heading: nil,
+		userRotation: $userRotation
 	)
 }
 
 #Preview("Overcast") {
+	@Previewable @State var userRotation = Angle.zero
+
 	InteractiveShadeSizeView(
 		solarPosition: SolarPosition(elevation: 40, azimuth: 150),
-		cloudCover: 1
+		cloudCover: 1,
+		heading: nil,
+		userRotation: $userRotation
+	)
+}
+
+#Preview("Facing east") {
+	@Previewable @State var userRotation = Angle.zero
+
+	InteractiveShadeSizeView(
+		solarPosition: SolarPosition(elevation: 40, azimuth: 150),
+		cloudCover: 0,
+		heading: .degrees(90),
+		userRotation: $userRotation
 	)
 }

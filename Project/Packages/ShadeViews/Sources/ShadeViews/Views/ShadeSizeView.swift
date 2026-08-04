@@ -6,7 +6,10 @@ public struct ShadeSizeView: View, Animatable {
 	static let showsLightProgress = false
 
 	var shadeSize: ShadeSize
+	/// Turns the whole scene: the post and the shadow it casts alike.
 	var rotation: Angle
+	/// Turns the post within the scene, leaving the shadow's bearing alone.
+	var postRotation: Angle
 	var sunElevation: Double
 	var cloudCover: Double
 	var postWidthFraction: Double
@@ -59,12 +62,14 @@ public struct ShadeSizeView: View, Animatable {
 	public init(
 		shadeSize: ShadeSize,
 		rotation: Angle = .zero,
+		postRotation: Angle = .zero,
 		sunElevation: Double = 90,
 		cloudCover: Double = 0,
 		postWidthFraction: Double = 1.0 / 3.0
 	) {
 		self.shadeSize = shadeSize
 		self.rotation = rotation
+		self.postRotation = postRotation
 		self.sunElevation = sunElevation
 		self.cloudCover = cloudCover
 		self.postWidthFraction = postWidthFraction
@@ -74,22 +79,23 @@ public struct ShadeSizeView: View, Animatable {
 	/// animate has to be handed to SwiftUI explicitly.
 	public nonisolated var animatableData: AnimatablePair<
 		AnimatablePair<Double, Double>,
-		AnimatablePair<AnimatablePair<Double, Double>, Double>
+		AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>>
 	> {
 		get {
 			AnimatablePair(
 				AnimatablePair(shadeSize.northing, shadeSize.easting),
 				AnimatablePair(
-					AnimatablePair(rotation.degrees, sunElevation),
-					cloudCover
+					AnimatablePair(rotation.degrees, postRotation.degrees),
+					AnimatablePair(sunElevation, cloudCover)
 				)
 			)
 		}
 		set {
 			shadeSize = ShadeSize(northing: newValue.first.first, easting: newValue.first.second)
 			rotation = .degrees(newValue.second.first.first)
-			sunElevation = newValue.second.first.second
-			cloudCover = newValue.second.second
+			postRotation = .degrees(newValue.second.first.second)
+			sunElevation = newValue.second.second.first
+			cloudCover = newValue.second.second.second
 		}
 	}
 
@@ -98,6 +104,7 @@ public struct ShadeSizeView: View, Animatable {
 			let metrics = Metrics(
 				size: size,
 				rotation: rotation,
+				postRotation: postRotation,
 				cloudCover: cloudCover,
 				postWidthFraction: postWidthFraction
 			)
@@ -135,7 +142,7 @@ public struct ShadeSizeView: View, Animatable {
 		let translation = CGPoint(
 			x: shadeSize.easting * metrics.scale,
 			y: -shadeSize.northing * metrics.scale
-		)
+		).applying(CGAffineTransform(rotationAngle: metrics.rotation.radians))
 		let postCorners = metrics.postCorners
 		let shadowCorners = postCorners.map {
 			CGPoint(x: $0.x + translation.x, y: $0.y + translation.y)
@@ -156,7 +163,7 @@ public struct ShadeSizeView: View, Animatable {
 
 	private func postPath(for metrics: Metrics) -> Path {
 		Path(roundedRect: metrics.postRect, cornerRadius: 2)
-			.applying(metrics.rotationTransform)
+			.applying(metrics.postTransform)
 	}
 }
 
@@ -166,9 +173,16 @@ private extension ShadeSizeView {
 		let squareSize: CGFloat
 		let scale: CGFloat
 		let rotation: Angle
+		let postRotation: Angle
 		let cloudCover: Double
 
-		init(size: CGSize, rotation: Angle, cloudCover: Double = 0, postWidthFraction: Double) {
+		init(
+			size: CGSize,
+			rotation: Angle,
+			postRotation: Angle = .zero,
+			cloudCover: Double = 0,
+			postWidthFraction: Double
+		) {
 			let minDimension = min(size.width, size.height)
 			center = CGPoint(x: size.width / 2, y: size.height / 2)
 			squareSize = minDimension * postWidthFraction
@@ -176,12 +190,13 @@ private extension ShadeSizeView {
 			// shadow so low-sun shadows stay nearer the canvas.
 			scale = squareSize / 2
 			self.rotation = rotation
+			self.postRotation = postRotation
 			self.cloudCover = cloudCover
 		}
 
-		var rotationTransform: CGAffineTransform {
+		var postTransform: CGAffineTransform {
 			CGAffineTransform(translationX: center.x, y: center.y)
-				.rotated(by: rotation.radians)
+				.rotated(by: (rotation + postRotation).radians)
 				.translatedBy(x: -center.x, y: -center.y)
 		}
 
@@ -200,7 +215,7 @@ private extension ShadeSizeView {
 
 		var postCorners: [CGPoint] {
 			let rect = postRect
-			let transform = rotationTransform
+			let transform = postTransform
 			return [
 				CGPoint(x: rect.minX, y: rect.minY),
 				CGPoint(x: rect.maxX, y: rect.minY),
@@ -215,8 +230,20 @@ private extension ShadeSizeView {
 	ShadeSizeView(shadeSize: ShadeSize(northing: -1.5, easting: -0.8))
 }
 
-#Preview("Rotated") {
+#Preview("Scene rotated") {
 	ShadeSizeView(shadeSize: ShadeSize(northing: -1.5, easting: -0.8), rotation: .degrees(30))
+}
+
+#Preview("Post rotated") {
+	ShadeSizeView(shadeSize: ShadeSize(northing: -1.5, easting: -0.8), postRotation: .degrees(30))
+}
+
+#Preview("Both rotated") {
+	ShadeSizeView(
+		shadeSize: ShadeSize(northing: -1.5, easting: -0.8),
+		rotation: .degrees(30),
+		postRotation: .degrees(30)
+	)
 }
 
 #Preview("Sun low") {

@@ -8,5 +8,6 @@ extension UserDefaults {
 		static let PickedLatitude = "PickedLatitude"
 		static let PickedLongitude = "PickedLongitude"
 		static let RotationDegrees = "RotationDegrees"
+		static let CompassEnabled = "CompassEnabled"
 	}
 }

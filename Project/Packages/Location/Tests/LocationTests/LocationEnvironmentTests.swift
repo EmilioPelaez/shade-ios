@@ -36,4 +36,37 @@ struct LocationEnvironmentTests {
 
 		#expect(requested)
 	}
+
+	@Test
+	func defaultsToNoHeading() {
+		#expect(EnvironmentValues().heading == nil)
+	}
+
+	@Test
+	func carriesAnInjectedHeading() {
+		var values = EnvironmentValues()
+		values.heading = .degrees(275)
+
+		#expect(values.heading == .degrees(275))
+	}
+
+	@Test
+	func defaultHeadingTogglesDoNothing() {
+		EnvironmentValues().enableHeading()
+		EnvironmentValues().disableHeading()
+	}
+
+	@Test
+	func carriesInjectedHeadingToggles() {
+		var isEnabled = false
+		var values = EnvironmentValues()
+		values.enableHeading = HeadingToggle { isEnabled = true }
+		values.disableHeading = HeadingToggle { isEnabled = false }
+
+		values.enableHeading()
+		#expect(isEnabled)
+
+		values.disableHeading()
+		#expect(!isEnabled)
+	}
 }

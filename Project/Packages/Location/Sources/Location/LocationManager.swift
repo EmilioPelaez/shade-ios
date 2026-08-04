@@ -1,15 +1,18 @@
 import CoreLocation
 import Observation
+import SwiftUI
 
 @MainActor
 @Observable
 public class LocationManager: NSObject {
 
 	public private(set) var location: CLLocation?
+	public private(set) var heading: Angle?
 
 	let locationManager = CLLocationManager()
 
 	private var isUpdating = false
+	private var isUpdatingHeading = false
 	private var oneShotContinuation: CheckedContinuation<CLLocation?, Never>?
 
 	override public init() {
@@ -57,6 +60,26 @@ public class LocationManager: NSObject {
 		locationManager.stopUpdatingLocation()
 	}
 
+	func startHeading() {
+		isUpdatingHeading = true
+		startHeadingIfAvailable()
+	}
+
+	func stopHeading() {
+		isUpdatingHeading = false
+		heading = nil
+		#if os(iOS)
+		locationManager.stopUpdatingHeading()
+		#endif
+	}
+
+	private func startHeadingIfAvailable() {
+		#if os(iOS)
+		guard isUpdatingHeading, CLLocationManager.headingAvailable() else { return }
+		locationManager.startUpdatingHeading()
+		#endif
+	}
+
 	private func startIfAuthorized() {
 		guard isUpdating else { return }
 
@@ -83,6 +106,16 @@ extension LocationManager: CLLocationManagerDelegate {
 			self.finishOneShot(with: lastLocation)
 		}
 	}
+
+	#if os(iOS)
+	nonisolated public func locationManager(_: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
+		let reading = newHeading.usableHeading
+
+		Task { @MainActor [self] in
+			self.heading = reading
+		}
+	}
+	#endif
 
 	nonisolated public func locationManager(_: CLLocationManager, didFailWithError _: Error) {
 		Task { @MainActor [self] in

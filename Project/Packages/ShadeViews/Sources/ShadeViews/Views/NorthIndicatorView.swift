@@ -11,12 +11,12 @@ public struct NorthIndicatorView: View {
 		VStack(spacing: spacing) {
 			Text("N")
 				.font(.footnote.weight(.bold))
+				.foregroundStyle(.primary)
 
 			NorthArrow()
-				.fill(.primary)
+				.fill(.red)
 				.frame(width: arrowWidth, height: arrowHeight)
 		}
-		.foregroundStyle(.primary)
 		.accessibilityElement(children: .ignore)
 		.accessibilityLabel("North")
 	}
@@ -34,6 +34,12 @@ public struct NorthIndicatorView: View {
 		.frame(maxWidth: .infinity, maxHeight: .infinity)
 		.background(Color(red: 0.05, green: 0.05, blue: 0.12))
 		.environment(\.colorScheme, .dark)
+}
+
+#Preview("Squared and rotated by its caller") {
+	NorthIndicatorView()
+		.squarize()
+		.rotationEffect(.degrees(120))
 }
 
 #Preview("Accessibility XXXL") {

@@ -2,13 +2,18 @@ import SwiftUI
 
 struct LocationProviderViewModifier: ViewModifier {
 	@State private var locationManager = LocationManager()
+	@State private var isHeadingEnabled = false
 
 	func body(content: Content) -> some View {
 		content
 			.onAppear(perform: startIfAuthorized)
-			.onDisappear(perform: locationManager.stop)
+			.onDisappear(perform: stop)
+			.onChange(of: isHeadingEnabled, initial: true, updateHeadingUpdates)
 			.environment(\.location, locationManager.location)
 			.environment(\.requestLocation, RequestLocationAction(requestLocation))
+			.environment(\.heading, locationManager.heading)
+			.environment(\.enableHeading, HeadingToggle { isHeadingEnabled = true })
+			.environment(\.disableHeading, HeadingToggle { isHeadingEnabled = false })
 	}
 
 	private func startIfAuthorized() {
@@ -16,9 +21,22 @@ struct LocationProviderViewModifier: ViewModifier {
 		locationManager.start()
 	}
 
+	private func stop() {
+		locationManager.stop()
+		locationManager.stopHeading()
+	}
+
 	private func requestLocation() {
 		locationManager.requestAuthorization()
 		locationManager.start()
+	}
+
+	private func updateHeadingUpdates(_: Bool, _ isEnabled: Bool) {
+		if isEnabled {
+			locationManager.startHeading()
+		} else {
+			locationManager.stopHeading()
+		}
 	}
 }
 
