@@ -3,25 +3,27 @@ import MapKit
 import UIToolKit
 
 public struct LocationPickerScreen: View {
-	@State private var coordinate: CLLocationCoordinate2D
+	@State private var coordinate: CLLocationCoordinate2D?
 	@State private var camera: MapCameraPosition
 
 	let onDone: (LocationResult) -> Void
 
 	public init(
-		coordinate: CLLocationCoordinate2D,
+		coordinate: CLLocationCoordinate2D?,
 		span: CLLocationDistance = 5_000,
 		onDone: @escaping (LocationResult) -> Void
 	) {
 		_coordinate = State(initialValue: coordinate)
 		_camera = State(
-			initialValue: .region(
-				MKCoordinateRegion(
-					center: coordinate,
-					latitudinalMeters: span,
-					longitudinalMeters: span
+			initialValue: coordinate.map {
+				.region(
+					MKCoordinateRegion(
+						center: $0,
+						latitudinalMeters: span,
+						longitudinalMeters: span
+					)
 				)
-			)
+			} ?? .automatic
 		)
 		self.onDone = onDone
 	}
@@ -38,7 +40,7 @@ public struct LocationPickerScreen: View {
 				}
 				.toolbar {
 					ToolbarItem(placement: .confirmationAction) {
-						Button("Done") { onDone(.coordinates(coordinate)) }
+						doneButton
 					}
 				}
 		}
@@ -47,11 +49,13 @@ public struct LocationPickerScreen: View {
 	var map: some View {
 		MapReader { proxy in
 			Map(position: $camera) {
-				Annotation("Selected location", coordinate: coordinate) {
-					Image(systemName: "mappin.circle.fill")
-						.font(.title)
-						.foregroundStyle(.red)
-						.accessibilityHidden(true)
+				if let coordinate {
+					Annotation("Selected location", coordinate: coordinate) {
+						Image(systemName: "mappin.circle.fill")
+							.font(.title)
+							.foregroundStyle(.red)
+							.accessibilityHidden(true)
+					}
 				}
 			}
 			.mapStyle(.standard(pointsOfInterest: .excludingAll))
@@ -63,7 +67,7 @@ public struct LocationPickerScreen: View {
 				instructions
 			}
 			.accessibilityLabel("Map")
-			.accessibilityValue(coordinate.accessibilityDescription)
+			.accessibilityValue(coordinate?.accessibilityDescription ?? "No location selected")
 			.accessibilityHint("Tap the map to choose a location")
 		}
 	}
@@ -75,6 +79,14 @@ public struct LocationPickerScreen: View {
 			.glassEffect()
 			.paddingMedium()
 			.accessibilityHidden(true)
+	}
+
+	var doneButton: some View {
+		Button("Done") {
+			guard let coordinate else { return }
+			onDone(.coordinates(coordinate))
+		}
+		.disabled(coordinate == nil)
 	}
 
 	var myLocationButton: some View {
@@ -89,6 +101,10 @@ public struct LocationPickerScreen: View {
 	}
 }
 
-#Preview {
+#Preview("Preselected") {
 	LocationPickerScreen(coordinate: CLLocationCoordinate2D(latitude: 51.5074, longitude: -0.1278)) { _ in }
+}
+
+#Preview("No selection") {
+	LocationPickerScreen(coordinate: nil) { _ in }
 }

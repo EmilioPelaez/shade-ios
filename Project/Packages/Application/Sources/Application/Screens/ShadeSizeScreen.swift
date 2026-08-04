@@ -9,39 +9,29 @@ import CoreLocation
 import UIToolKit
 
 public struct ShadeSizeScreen: View {
-	static let fallbackCoordinate = CLLocationCoordinate2D(latitude: 37.7749, longitude: -122.4194)
 	static let gradientInterval: TimeInterval = 30 * 60
 	static let weatherAnimationDuration: TimeInterval = 1.5
-	static let degreesPerPoint = 0.5
 
 	@AppStorage(UserDefaults.Key.IsNow) private var isNow = true
 	@AppStorage(UserDefaults.Key.IsHere) private var isHere = true
 	@AppStorage(UserDefaults.Key.PickedDate) private var pickedDateInterval = Date.now.timeIntervalSince1970
-	@AppStorage(UserDefaults.Key.PickedLatitude) private var pickedLatitude = ShadeSizeScreen.fallbackCoordinate.latitude
-	@AppStorage(UserDefaults.Key.PickedLongitude) private var pickedLongitude = ShadeSizeScreen.fallbackCoordinate.longitude
-	@AppStorage(UserDefaults.Key.RotationDegrees) private var storedRotationDegrees = 0.0
+	@AppStorage(UserDefaults.Key.PickedLatitude) private var pickedLatitude: Double?
+	@AppStorage(UserDefaults.Key.PickedLongitude) private var pickedLongitude: Double?
 
-	@State private var rotation: Angle = .zero
-	@State private var rotationAtDragStart: Angle = .zero
 	@State private var showDatePicker = false
 	@State private var showTimePicker = false
 	@State private var showLocationPicker = false
 	@Environment(\.location) var location
+	@Environment(\.requestLocation) var requestLocation
 	@Environment(\.weather) var weather
 	@Environment(\.enableWeather) private var enableWeather
 	@Environment(\.disableWeather) private var disableWeather
 
-	public init() {
-		let stored = UserDefaults.standard.double(forKey: UserDefaults.Key.RotationDegrees)
-		let restored = Angle.degrees(stored.wrappedToHalfTurn)
+	public init() {}
 
-		_rotation = State(initialValue: restored)
-		_rotationAtDragStart = State(initialValue: restored)
-	}
-
-	var coordinate: CLLocationCoordinate2D {
+	var coordinate: CLLocationCoordinate2D? {
 		guard isHere else { return pickedCoordinate }
-		return location?.coordinate ?? Self.fallbackCoordinate
+		return location?.coordinate
 	}
 
 	var isWeatherRelevant: Bool {
@@ -53,11 +43,14 @@ public struct ShadeSizeScreen: View {
 		nonmutating set { pickedDateInterval = newValue.timeIntervalSince1970 }
 	}
 
-	var pickedCoordinate: CLLocationCoordinate2D {
-		get { CLLocationCoordinate2D(latitude: pickedLatitude, longitude: pickedLongitude) }
+	var pickedCoordinate: CLLocationCoordinate2D? {
+		get {
+			guard let pickedLatitude, let pickedLongitude else { return nil }
+			return CLLocationCoordinate2D(latitude: pickedLatitude, longitude: pickedLongitude)
+		}
 		nonmutating set {
-			pickedLatitude = newValue.latitude
-			pickedLongitude = newValue.longitude
+			pickedLatitude = newValue?.latitude
+			pickedLongitude = newValue?.longitude
 		}
 	}
 
@@ -65,34 +58,19 @@ public struct ShadeSizeScreen: View {
 		Binding(get: { pickedDate }, set: { pickedDate = $0 })
 	}
 
-	func solarPosition(at date: Date) -> SolarPosition {
+	func solarPosition(at date: Date, coordinate: CLLocationCoordinate2D) -> SolarPosition {
 		ShadeCalculator.calculateSolarPosition(location: coordinate, date: date)
 	}
 
-	var rotationDrag: some Gesture {
-		DragGesture(minimumDistance: 0)
-			.onChanged { value in
-				rotation = rotationAtDragStart + .degrees(value.translation.width * Self.degreesPerPoint)
-			}
-			.onEnded { _ in
-				rotationAtDragStart = rotation
-				storedRotationDegrees = rotation.degrees
-			}
-	}
-
-	private func resetRotation() {
-		let upright = Angle.degrees(rotation.degrees.nearestQuarterTurn)
-
-		withAnimation(.easeInOut(duration: 0.3)) {
-			rotation = upright
-		}
-		rotationAtDragStart = upright
-		storedRotationDegrees = upright.degrees
-	}
-
 	public var body: some View {
-		TimelineView(.periodic(from: .now, by: 1)) { context in
-			content(for: isNow ? context.date : pickedDate)
+		Group {
+			if let coordinate {
+				TimelineView(.periodic(from: .now, by: 1)) { context in
+					content(for: isNow ? context.date : pickedDate, coordinate: coordinate)
+				}
+			} else {
+				missingLocationContent
+			}
 		}
 		.onChange(of: isWeatherRelevant, initial: true) { _, isRelevant in
 			if isRelevant {
@@ -107,10 +85,10 @@ public struct ShadeSizeScreen: View {
 	}
 
 	var locationPickerSheet: some View {
-		LocationPickerScreen(coordinate: pickedCoordinate) { result in
+		LocationPickerScreen(coordinate: coordinate) { result in
 			switch result {
 			case .currentLocation:
-				isHere = true
+				useCurrentLocation()
 			case let .coordinates(coordinate):
 				pickedCoordinate = coordinate
 				isHere = false
@@ -119,9 +97,17 @@ public struct ShadeSizeScreen: View {
 		}
 	}
 
-	func content(for date: Date) -> some View {
-		let position = solarPosition(at: date)
-		let aheadPosition = solarPosition(at: date + Self.gradientInterval)
+	var missingLocationContent: some View {
+		MissingLocationView(
+			useCurrentLocation: useCurrentLocation,
+			selectLocation: presentLocationPicker
+		)
+		.frame(maxWidth: .infinity, maxHeight: .infinity)
+	}
+
+	func content(for date: Date, coordinate: CLLocationCoordinate2D) -> some View {
+		let position = solarPosition(at: date, coordinate: coordinate)
+		let aheadPosition = solarPosition(at: date + Self.gradientInterval, coordinate: coordinate)
 		let conditions = isWeatherRelevant ? weather : nil
 		let cloudCover = conditions?.cloudCover ?? 0
 		let luminance = skyLuminance(top: position, bottom: aheadPosition, cloudCover: cloudCover)
@@ -137,22 +123,8 @@ public struct ShadeSizeScreen: View {
 			.animation(.easeInOut(duration: 0.3), value: position)
 			.animation(.easeInOut(duration: Self.weatherAnimationDuration), value: cloudCover)
 
-			VStack(spacing: 0) {
-				Spacer()
-				ShadeSizeView(
-					shadeSize: .calculate(from: position),
-					rotation: rotation,
-					sunElevation: position.elevation,
-					cloudCover: cloudCover
-				)
-				.animation(.easeInOut(duration: 0.3), value: position)
-				.animation(.easeInOut(duration: Self.weatherAnimationDuration), value: cloudCover)
-				Spacer()
-			}
+			InteractiveShadeSizeView(solarPosition: position, cloudCover: cloudCover)
 		}
-		.contentShape(Rectangle())
-		.onTapGesture(count: 2, perform: resetRotation)
-		.simultaneousGesture(rotationDrag)
 		.overlay(alignment: .topLeading) {
 			WeatherIndicatorView(
 				cloudCover: cloudCover,
@@ -213,19 +185,14 @@ public struct ShadeSizeScreen: View {
 	}
 
 	var hereButton: some View {
-		Button {
-			isHere = true
-		} label: {
+		Button(action: useCurrentLocation) {
 			Label("Here", systemImage: "location.fill")
 		}
 		.buttonStyle(.control(selected: isHere))
 	}
 
 	var locationPickerButton: some View {
-		Button {
-			pickedCoordinate = coordinate
-			showLocationPicker = true
-		} label: {
+		Button(action: presentLocationPicker) {
 			Label(isHere ? "Select Location" : "Selected Location", systemImage: "mappin")
 		}
 		.buttonStyle(.control(selected: !isHere))
@@ -267,6 +234,15 @@ public struct ShadeSizeScreen: View {
 		}
 	}
 
+	private func useCurrentLocation() {
+		isHere = true
+		requestLocation()
+	}
+
+	private func presentLocationPicker() {
+		showLocationPicker = true
+	}
+
 	private func stopTrackingNow(from date: Date) {
 		guard isNow else { return }
 		pickedDate = date
@@ -278,4 +254,8 @@ public struct ShadeSizeScreen: View {
 #Preview {
 	ShadeSizeScreen()
 		.environment(\.location, CLLocation(latitude: 51.5074, longitude: -0.1278))
+}
+
+#Preview("No location") {
+	ShadeSizeScreen()
 }

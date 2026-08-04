@@ -5,12 +5,20 @@ struct LocationProviderViewModifier: ViewModifier {
 
 	func body(content: Content) -> some View {
 		content
-			.onAppear {
-				locationManager.requestAuthorization()
-				locationManager.start()
-			}
+			.onAppear(perform: startIfAuthorized)
 			.onDisappear(perform: locationManager.stop)
 			.environment(\.location, locationManager.location)
+			.environment(\.requestLocation, RequestLocationAction(requestLocation))
+	}
+
+	private func startIfAuthorized() {
+		guard locationManager.isAuthorized else { return }
+		locationManager.start()
+	}
+
+	private func requestLocation() {
+		locationManager.requestAuthorization()
+		locationManager.start()
 	}
 }
 

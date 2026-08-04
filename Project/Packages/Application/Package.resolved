@@ -1,5 +1,5 @@
 {
-  "originHash" : "6126c2e556cd422f129a074f81cb34d573353e3915e2ea80e439f08998ae4032",
+  "originHash" : "28d56befd95411c494878184e8e8f0203a2871e401fc0feb49ba3235eb50e40b",
   "pins" : [
     {
       "identity" : "cgmath",
@@ -17,6 +17,15 @@
       "state" : {
         "revision" : "df62cd74bb7bbe086f49189f5d2b8da1fba6ec41",
         "version" : "1.2.1"
+      }
+    },
+    {
+      "identity" : "pow",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/EmergeTools/Pow",
+      "state" : {
+        "revision" : "1b4b1dda28c50b95f0872927ee2226fe8b58950e",
+        "version" : "1.0.6"
       }
     },
     {
