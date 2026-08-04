@@ -5,9 +5,13 @@ import UIToolKit
 public struct WeatherIndicatorView: View {
 	let cloudCover: Double
 	let temperature: Measurement<UnitTemperature>?
-	let markURL: URL?
+	let lightMarkURL: URL?
+	let darkMarkURL: URL?
 	let legalPageURL: URL?
-	let tint: Color
+
+	/// Set by whoever draws the background behind the indicator, so the mark and
+	/// the text stay legible over it.
+	@Environment(\.colorScheme) private var colorScheme
 
 	@ScaledMetric private var symbolSize: CGFloat = 22
 	@ScaledMetric private var markWidth: CGFloat = 60
@@ -17,15 +21,19 @@ public struct WeatherIndicatorView: View {
 	public init(
 		cloudCover: Double,
 		temperature: Measurement<UnitTemperature>?,
-		markURL: URL?,
-		legalPageURL: URL?,
-		tint: Color
+		lightMarkURL: URL?,
+		darkMarkURL: URL?,
+		legalPageURL: URL?
 	) {
 		self.cloudCover = cloudCover
 		self.temperature = temperature
-		self.markURL = markURL
+		self.lightMarkURL = lightMarkURL
+		self.darkMarkURL = darkMarkURL
 		self.legalPageURL = legalPageURL
-		self.tint = tint
+	}
+
+	var markURL: URL? {
+		colorScheme == .dark ? darkMarkURL : lightMarkURL
 	}
 
 	var symbolName: String {
@@ -97,7 +105,7 @@ public struct WeatherIndicatorView: View {
 				.frame(width: markWidth, height: markHeight)
 			}
 		}
-		.foregroundStyle(tint)
+		.foregroundStyle(.primary)
 		.accessibilityElement(children: .combine)
 		.accessibilityLabel(accessibilityDescription)
 	}
@@ -107,32 +115,34 @@ public struct WeatherIndicatorView: View {
 	WeatherIndicatorView(
 		cloudCover: 0,
 		temperature: Measurement(value: 24, unit: .celsius),
-		markURL: URL(string: "https://example.com/mark.png"),
-		legalPageURL: URL(string: "https://example.com/legal"),
-		tint: .black
+		lightMarkURL: URL(string: "https://example.com/light-mark.png"),
+		darkMarkURL: URL(string: "https://example.com/dark-mark.png"),
+		legalPageURL: URL(string: "https://example.com/legal")
 	)
 	.frame(maxWidth: .infinity, maxHeight: .infinity)
 	.background(Color(red: 1, green: 0.92, blue: 0.68))
+	.environment(\.colorScheme, .light)
 }
 
 #Preview("Overcast, dark sky") {
 	WeatherIndicatorView(
 		cloudCover: 1,
 		temperature: Measurement(value: 3, unit: .celsius),
-		markURL: URL(string: "https://example.com/mark.png"),
-		legalPageURL: URL(string: "https://example.com/legal"),
-		tint: .white
+		lightMarkURL: URL(string: "https://example.com/light-mark.png"),
+		darkMarkURL: URL(string: "https://example.com/dark-mark.png"),
+		legalPageURL: URL(string: "https://example.com/legal")
 	)
 	.frame(maxWidth: .infinity, maxHeight: .infinity)
 	.background(Color(red: 0.05, green: 0.05, blue: 0.12))
+	.environment(\.colorScheme, .dark)
 }
 
 #Preview("No attribution — renders nothing") {
 	WeatherIndicatorView(
 		cloudCover: 1,
 		temperature: Measurement(value: 3, unit: .celsius),
-		markURL: nil,
-		legalPageURL: nil,
-		tint: .white
+		lightMarkURL: nil,
+		darkMarkURL: nil,
+		legalPageURL: nil
 	)
 }

@@ -42,14 +42,6 @@ public enum SunIntensity {
 		return luminance(of: components)
 	}
 
-	public nonisolated static func contrastingColor(forLuminance luminance: Double) -> Color {
-		isDark(forLuminance: luminance) ? .white : .black
-	}
-
-	public nonisolated static func isDark(forLuminance luminance: Double) -> Bool {
-		luminance < 0.5
-	}
-
 	nonisolated private static func luminance(of components: (red: Double, green: Double, blue: Double)) -> Double {
 		0.2126 * components.red + 0.7152 * components.green + 0.0722 * components.blue
 	}

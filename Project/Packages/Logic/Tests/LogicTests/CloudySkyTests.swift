@@ -40,25 +40,6 @@ struct CloudySkyTests {
 		#expect(largestStep < 0.01)
 	}
 
-	// MARK: Contrast
-
-	@Test(arguments: [-20.0, -6.0, -1.0, 0.0, 3.0, 15.0, 60.0])
-	func contrastingColorStaysReadable(elevation: Double) {
-		for cloudCover in [0.0, 0.5, 1.0] {
-			let sky = SunIntensity.luminance(forElevation: elevation, cloudCover: cloudCover)
-			let contrast = SunIntensity.contrastingColor(forLuminance: sky)
-			let contrastLuminance = contrast == Color.white ? 1.0 : 0.0
-
-			#expect(abs(contrastLuminance - sky) > 0.4)
-		}
-	}
-
-	@Test
-	func nightGetsWhiteAndMiddayGetsBlack() {
-		#expect(SunIntensity.contrastingColor(forLuminance: SunIntensity.luminance(forElevation: -20)) == .white)
-		#expect(SunIntensity.contrastingColor(forLuminance: SunIntensity.luminance(forElevation: 60)) == .black)
-	}
-
 	// MARK: Helpers
 
 	private func components(at elevation: Double) -> (red: Double, green: Double, blue: Double) {

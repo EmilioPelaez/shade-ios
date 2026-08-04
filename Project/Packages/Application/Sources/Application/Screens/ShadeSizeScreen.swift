@@ -18,6 +18,9 @@ public struct ShadeSizeScreen: View {
 	@AppStorage(UserDefaults.Key.PickedLatitude) private var pickedLatitude: Double?
 	@AppStorage(UserDefaults.Key.PickedLongitude) private var pickedLongitude: Double?
 
+	/// Published by the sky, which is the only thing that knows how bright the
+	/// background under the chrome is.
+	@State private var contrastingScheme: ColorScheme = .light
 	@State private var showDatePicker = false
 	@State private var showTimePicker = false
 	@State private var showLocationPicker = false
@@ -72,6 +75,7 @@ public struct ShadeSizeScreen: View {
 				missingLocationContent
 			}
 		}
+		.onContrastingSchemeChange { contrastingScheme = $0 }
 		.onChange(of: isWeatherRelevant, initial: true) { _, isRelevant in
 			if isRelevant {
 				enableWeather()
@@ -110,10 +114,7 @@ public struct ShadeSizeScreen: View {
 		let aheadPosition = solarPosition(at: date + Self.gradientInterval, coordinate: coordinate)
 		let conditions = isWeatherRelevant ? weather : nil
 		let cloudCover = conditions?.cloudCover ?? 0
-		let luminance = skyLuminance(top: position, bottom: aheadPosition, cloudCover: cloudCover)
-		let isSkyDark = SunIntensity.isDark(forLuminance: luminance)
-		let contrastingColor = SunIntensity.contrastingColor(forLuminance: luminance)
-		
+
 		return ZStack {
 			TimeOfDayBackground(
 				top: position,
@@ -130,31 +131,25 @@ public struct ShadeSizeScreen: View {
 			WeatherIndicatorView(
 				cloudCover: cloudCover,
 				temperature: conditions?.temperature,
-				markURL: isSkyDark
-					? conditions?.attribution?.darkMarkURL
-					: conditions?.attribution?.lightMarkURL,
-				legalPageURL: conditions?.attribution?.legalPageURL,
-				tint: contrastingColor
+				lightMarkURL: conditions?.attribution?.lightMarkURL,
+				darkMarkURL: conditions?.attribution?.darkMarkURL,
+				legalPageURL: conditions?.attribution?.legalPageURL
 			)
 			.paddingLarge()
 			.paddingMedium(.horizontal)
+			.environment(\.colorScheme, contrastingScheme)
 		}
 		.overlay(alignment: .topTrailing) {
 			NorthIndicatorView()
 				.paddingLarge()
 				.paddingMedium(.horizontal)
 				.allowsHitTesting(false)
+				.environment(\.colorScheme, contrastingScheme)
 		}
 		.safeAreaInset(edge: .bottom) {
 			controls(for: date)
+				.environment(\.colorScheme, contrastingScheme)
 		}
-		.preference(key: ContrastingColorPreferenceKey.self, value: contrastingColor)
-	}
-
-	func skyLuminance(top: SolarPosition, bottom: SolarPosition, cloudCover: Double) -> Double {
-		[top, bottom]
-			.map { SunIntensity.luminance(forElevation: $0.elevation, cloudCover: cloudCover) }
-			.reduce(0, +) / 2
 	}
 
 	func controls(for date: Date) -> some View {

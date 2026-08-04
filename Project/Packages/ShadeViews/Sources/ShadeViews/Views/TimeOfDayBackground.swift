@@ -1,5 +1,6 @@
 import SwiftUI
 import Logic
+import Middleware
 import Models
 
 public struct TimeOfDayBackground: View, Animatable {
@@ -22,6 +23,14 @@ public struct TimeOfDayBackground: View, Animatable {
 		}
 	}
 
+	/// Averaged across the gradient, so chrome drawn anywhere over the sky gets a
+	/// single answer.
+	var luminance: Double {
+		[topElevation, bottomElevation]
+			.map { SunIntensity.luminance(forElevation: $0, cloudCover: cloudCover) }
+			.reduce(0, +) / 2
+	}
+
 	public var body: some View {
 		LinearGradient(
 			colors: [
@@ -31,6 +40,7 @@ public struct TimeOfDayBackground: View, Animatable {
 			startPoint: .top,
 			endPoint: .bottom
 		)
+		.contrastingScheme(forLuminance: luminance)
 	}
 }
 

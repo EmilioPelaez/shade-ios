@@ -3,34 +3,37 @@ import SwiftUI
 public struct NorthIndicatorView: View {
 	@ScaledMetric private var arrowWidth: CGFloat = 20
 	@ScaledMetric private var arrowHeight: CGFloat = 36
-	@ScaledMetric private var badgeSize: CGFloat = 22
 	@ScaledMetric private var spacing: CGFloat = 7
 
 	public init() {}
 
 	public var body: some View {
 		VStack(spacing: spacing) {
-			northBadge
+			Text("N")
+				.font(.footnote.weight(.bold))
 
 			NorthArrow()
-				.fill(.red)
+				.fill(.primary)
 				.frame(width: arrowWidth, height: arrowHeight)
 		}
+		.foregroundStyle(.primary)
 		.accessibilityElement(children: .ignore)
 		.accessibilityLabel("North")
 	}
-
-	private var northBadge: some View {
-		Text("N")
-			.font(.footnote.weight(.bold))
-			.foregroundStyle(.black)
-			.frame(width: badgeSize, height: badgeSize)
-			.background(.white, in: .circle)
-	}
 }
 
-#Preview("Default") {
+#Preview("Light sky") {
 	NorthIndicatorView()
+		.frame(maxWidth: .infinity, maxHeight: .infinity)
+		.background(Color(red: 1, green: 0.92, blue: 0.68))
+		.environment(\.colorScheme, .light)
+}
+
+#Preview("Dark sky") {
+	NorthIndicatorView()
+		.frame(maxWidth: .infinity, maxHeight: .infinity)
+		.background(Color(red: 0.05, green: 0.05, blue: 0.12))
+		.environment(\.colorScheme, .dark)
 }
 
 #Preview("Accessibility XXXL") {
