@@ -65,16 +65,6 @@ public struct ShadeSizeScreen: View {
 		Binding(get: { pickedDate }, set: { pickedDate = $0 })
 	}
 
-	var pickedCoordinateBinding: Binding<CLLocationCoordinate2D> {
-		Binding(
-			get: { pickedCoordinate },
-			set: { newValue in
-				pickedCoordinate = newValue
-				isHere = false
-			}
-		)
-	}
-
 	func solarPosition(at date: Date) -> SolarPosition {
 		ShadeCalculator.calculateSolarPosition(location: coordinate, date: date)
 	}
@@ -117,30 +107,16 @@ public struct ShadeSizeScreen: View {
 	}
 
 	var locationPickerSheet: some View {
-		NavigationStack {
-			LocationPickerView(coordinate: pickedCoordinateBinding)
-				.navigationTitle("Location")
-				.navigationBarTitleDisplayMode(.inline)
-				.safeAreaInset(edge: .bottom) {
-					myLocationButton
-				}
-				.toolbar {
-					ToolbarItem(placement: .confirmationAction) {
-						Button("Done") { showLocationPicker = false }
-					}
-				}
-		}
-	}
-
-	var myLocationButton: some View {
-		Button {
-			isHere = true
+		LocationPickerScreen(coordinate: pickedCoordinate) { result in
+			switch result {
+			case .currentLocation:
+				isHere = true
+			case let .coordinates(coordinate):
+				pickedCoordinate = coordinate
+				isHere = false
+			}
 			showLocationPicker = false
-		} label: {
-			Label("My Location", systemImage: "location.fill")
 		}
-		.buttonStyle(.control(selected: true))
-		.paddingMedium()
 	}
 
 	func content(for date: Date) -> some View {

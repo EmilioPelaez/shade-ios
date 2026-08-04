@@ -2,24 +2,49 @@ import SwiftUI
 import MapKit
 import UIToolKit
 
-struct LocationPickerView: View {
-	@Binding var coordinate: CLLocationCoordinate2D
+public struct LocationPickerScreen: View {
+	@State private var coordinate: CLLocationCoordinate2D
 	@State private var camera: MapCameraPosition
 
-	init(coordinate: Binding<CLLocationCoordinate2D>, span: CLLocationDistance = 5_000) {
-		_coordinate = coordinate
+	let onDone: (LocationResult) -> Void
+
+	public init(
+		coordinate: CLLocationCoordinate2D,
+		span: CLLocationDistance = 5_000,
+		onDone: @escaping (LocationResult) -> Void
+	) {
+		_coordinate = State(initialValue: coordinate)
 		_camera = State(
 			initialValue: .region(
 				MKCoordinateRegion(
-					center: coordinate.wrappedValue,
+					center: coordinate,
 					latitudinalMeters: span,
 					longitudinalMeters: span
 				)
 			)
 		)
+		self.onDone = onDone
 	}
 
-	var body: some View {
+	public var body: some View {
+		NavigationStack {
+			map
+				.navigationTitle("Location")
+				#if os(iOS)
+				.navigationBarTitleDisplayMode(.inline)
+				#endif
+				.safeAreaInset(edge: .bottom) {
+					myLocationButton
+				}
+				.toolbar {
+					ToolbarItem(placement: .confirmationAction) {
+						Button("Done") { onDone(.coordinates(coordinate)) }
+					}
+				}
+		}
+	}
+
+	var map: some View {
 		MapReader { proxy in
 			Map(position: $camera) {
 				Annotation("Selected location", coordinate: coordinate) {
@@ -51,14 +76,19 @@ struct LocationPickerView: View {
 			.paddingMedium()
 			.accessibilityHidden(true)
 	}
+
+	var myLocationButton: some View {
+		Button {
+			onDone(.currentLocation)
+		} label: {
+			Label("My Location", systemImage: "location.fill")
+		}
+		.buttonStyle(.glassProminent)
+		.tint(.blue)
+		.paddingMedium()
+	}
 }
 
 #Preview {
-	@Previewable @State var coordinate = CLLocationCoordinate2D(latitude: 51.5074, longitude: -0.1278)
-
-	NavigationStack {
-		LocationPickerView(coordinate: $coordinate)
-			.navigationTitle("Location")
-			.navigationBarTitleDisplayMode(.inline)
-	}
+	LocationPickerScreen(coordinate: CLLocationCoordinate2D(latitude: 51.5074, longitude: -0.1278)) { _ in }
 }
