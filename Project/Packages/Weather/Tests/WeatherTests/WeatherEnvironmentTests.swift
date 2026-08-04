@@ -1,5 +1,6 @@
 import Testing
 import SwiftUI
+import Models
 @testable import Weather
 
 @MainActor

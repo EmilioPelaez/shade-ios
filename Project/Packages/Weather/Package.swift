@@ -6,6 +6,7 @@ import PackageDescription
 let name = "Weather"
 let localPackages: [String] = [
 	"Location",
+	"Models",
 ]
 let remotePackages: [RemotePackage] = []
 

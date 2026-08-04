@@ -1,4 +1,5 @@
 import SwiftUI
+import Models
 
 struct WeatherEnvironmentKey: EnvironmentKey {
 	static let defaultValue: WeatherConditions? = nil

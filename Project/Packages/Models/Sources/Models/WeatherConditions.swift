@@ -1,4 +1,5 @@
 import Foundation
+import Models
 
 public struct WeatherConditions: Sendable, Equatable {
 	public let cloudCover: Double

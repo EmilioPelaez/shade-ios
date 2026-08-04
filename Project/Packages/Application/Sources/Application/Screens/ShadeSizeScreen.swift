@@ -57,8 +57,15 @@ public struct ShadeSizeScreen: View {
 		}
 	}
 
+	/// Opening a picker seeds `pickedDate`, so tracking stops only once the value
+	/// actually moves. The pickers report their starting value on appear, which
+	/// would otherwise cancel "Now" just for looking.
 	var pickedDateBinding: Binding<Date> {
-		Binding(get: { pickedDate }, set: { pickedDate = $0 })
+		Binding(get: { pickedDate }, set: { newValue in
+			guard newValue != pickedDate else { return }
+			pickedDate = newValue
+			isNow = false
+		})
 	}
 
 	func solarPosition(at date: Date, coordinate: CLLocationCoordinate2D) -> SolarPosition {
@@ -68,8 +75,8 @@ public struct ShadeSizeScreen: View {
 	public var body: some View {
 		Group {
 			if let coordinate {
-				TimelineView(.periodic(from: .now, by: 1)) { context in
-					content(for: isNow ? context.date : pickedDate, coordinate: coordinate)
+				TimelineView(.everyMinute) { _ in
+					content(for: isNow ? .now : pickedDate, coordinate: coordinate)
 				}
 			} else {
 				missingLocationContent
@@ -128,14 +135,8 @@ public struct ShadeSizeScreen: View {
 			InteractiveShadeSizeView(solarPosition: position, cloudCover: cloudCover)
 		}
 		.overlay(alignment: .topLeading) {
-			WeatherIndicatorView(
-				cloudCover: cloudCover,
-				temperature: conditions?.temperature,
-				lightMarkURL: conditions?.attribution?.lightMarkURL,
-				darkMarkURL: conditions?.attribution?.darkMarkURL,
-				legalPageURL: conditions?.attribution?.legalPageURL
-			)
-			.paddingLarge()
+			WeatherIndicatorView(conditions: conditions)
+				.paddingLarge()
 			.paddingMedium(.horizontal)
 			.environment(\.colorScheme, contrastingScheme)
 		}
@@ -196,7 +197,7 @@ public struct ShadeSizeScreen: View {
 
 	func datePickerButton(for date: Date) -> some View {
 		Button {
-			stopTrackingNow(from: date)
+			pickedDate = date
 			showDatePicker = true
 		} label: {
 			Label(date.formatted(date: .abbreviated, time: .omitted), systemImage: "calendar")
@@ -214,7 +215,7 @@ public struct ShadeSizeScreen: View {
 
 	func timePickerButton(for date: Date) -> some View {
 		Button {
-			stopTrackingNow(from: date)
+			pickedDate = date
 			showTimePicker = true
 		} label: {
 			Label(date.formatted(date: .omitted, time: .shortened), systemImage: "clock")
@@ -237,12 +238,6 @@ public struct ShadeSizeScreen: View {
 
 	private func presentLocationPicker() {
 		showLocationPicker = true
-	}
-
-	private func stopTrackingNow(from date: Date) {
-		guard isNow else { return }
-		pickedDate = date
-		isNow = false
 	}
 
 }

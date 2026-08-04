@@ -28,15 +28,25 @@ struct ContrastingSchemeTests {
 	}
 
 	@Test
-	func defaultsToTheLightScheme() {
-		#expect(ContrastingSchemePreferenceKey.defaultValue == .light)
+	func defaultsToNoScheme() {
+		#expect(ContrastingSchemePreferenceKey.defaultValue == nil)
 	}
 
 	@Test
-	func lastValueWins() {
-		var value = ColorScheme.light
+	func lastPublishedValueWins() {
+		var value: ColorScheme? = .light
 
 		ContrastingSchemePreferenceKey.reduce(value: &value) { .dark }
+
+		#expect(value == .dark)
+	}
+
+	/// Siblings that never publish must not reduce their default over the sky's.
+	@Test
+	func silentSiblingsLeaveTheValueAlone() {
+		var value: ColorScheme? = .dark
+
+		ContrastingSchemePreferenceKey.reduce(value: &value) { nil }
 
 		#expect(value == .dark)
 	}

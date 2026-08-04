@@ -1,13 +1,12 @@
+import Models
 import Pow
 import SwiftUI
 import UIToolKit
 
 public struct WeatherIndicatorView: View {
-	let cloudCover: Double
-	let temperature: Measurement<UnitTemperature>?
-	let lightMarkURL: URL?
-	let darkMarkURL: URL?
-	let legalPageURL: URL?
+	/// Nil whenever the weather doesn't describe what's being shown — a picked
+	/// location, or a time other than now.
+	let conditions: WeatherConditions?
 
 	/// Set by whoever draws the background behind the indicator, so the mark and
 	/// the text stay legible over it.
@@ -18,22 +17,25 @@ public struct WeatherIndicatorView: View {
 	@ScaledMetric private var markHeight: CGFloat = 14
 	@ScaledMetric private var spacing: CGFloat = .paddingSmall
 
-	public init(
-		cloudCover: Double,
-		temperature: Measurement<UnitTemperature>?,
-		lightMarkURL: URL?,
-		darkMarkURL: URL?,
-		legalPageURL: URL?
-	) {
-		self.cloudCover = cloudCover
-		self.temperature = temperature
-		self.lightMarkURL = lightMarkURL
-		self.darkMarkURL = darkMarkURL
-		self.legalPageURL = legalPageURL
+	public init(conditions: WeatherConditions?) {
+		self.conditions = conditions
+	}
+
+	var cloudCover: Double {
+		conditions?.cloudCover ?? 0
+	}
+
+	var temperature: Measurement<UnitTemperature>? {
+		conditions?.temperature
+	}
+
+	var attribution: WeatherAttributionInfo? {
+		conditions?.attribution
 	}
 
 	var markURL: URL? {
-		colorScheme == .dark ? darkMarkURL : lightMarkURL
+		guard let attribution else { return nil }
+		return colorScheme == .dark ? attribution.darkMarkURL : attribution.lightMarkURL
 	}
 
 	var symbolName: String {
@@ -67,13 +69,13 @@ public struct WeatherIndicatorView: View {
 	}
 
 	var isVisible: Bool {
-		markURL != nil && legalPageURL != nil
+		attribution != nil
 	}
 
 	public var body: some View {
 		ZStack {
-			if let markURL, let legalPageURL {
-				content(markURL: markURL, legalPageURL: legalPageURL)
+			if let markURL, let attribution {
+				content(markURL: markURL, legalPageURL: attribution.legalPageURL)
 					.transition(
 						.movingParts.move(angle: .degrees(0))
 							.combined(with: .opacity)
@@ -111,38 +113,41 @@ public struct WeatherIndicatorView: View {
 	}
 }
 
-#Preview("Clear, bright sky") {
-	WeatherIndicatorView(
+private extension WeatherConditions {
+	// swiftlint:disable:next force_unwrapping
+	static let previewAttribution = WeatherAttributionInfo(
+		lightMarkURL: URL(string: "https://example.com/light-mark.png")!,
+		darkMarkURL: URL(string: "https://example.com/dark-mark.png")!,
+		legalPageURL: URL(string: "https://example.com/legal")!
+	)
+
+	static let clear = WeatherConditions(
 		cloudCover: 0,
 		temperature: Measurement(value: 24, unit: .celsius),
-		lightMarkURL: URL(string: "https://example.com/light-mark.png"),
-		darkMarkURL: URL(string: "https://example.com/dark-mark.png"),
-		legalPageURL: URL(string: "https://example.com/legal")
+		attribution: previewAttribution
 	)
-	.frame(maxWidth: .infinity, maxHeight: .infinity)
-	.background(Color(red: 1, green: 0.92, blue: 0.68))
-	.environment(\.colorScheme, .light)
+
+	static let overcast = WeatherConditions(
+		cloudCover: 1,
+		temperature: Measurement(value: 3, unit: .celsius),
+		attribution: previewAttribution
+	)
+}
+
+#Preview("Clear, bright sky") {
+	WeatherIndicatorView(conditions: .clear)
+		.frame(maxWidth: .infinity, maxHeight: .infinity)
+		.background(Color(red: 1, green: 0.92, blue: 0.68))
+		.environment(\.colorScheme, .light)
 }
 
 #Preview("Overcast, dark sky") {
-	WeatherIndicatorView(
-		cloudCover: 1,
-		temperature: Measurement(value: 3, unit: .celsius),
-		lightMarkURL: URL(string: "https://example.com/light-mark.png"),
-		darkMarkURL: URL(string: "https://example.com/dark-mark.png"),
-		legalPageURL: URL(string: "https://example.com/legal")
-	)
-	.frame(maxWidth: .infinity, maxHeight: .infinity)
-	.background(Color(red: 0.05, green: 0.05, blue: 0.12))
-	.environment(\.colorScheme, .dark)
+	WeatherIndicatorView(conditions: .overcast)
+		.frame(maxWidth: .infinity, maxHeight: .infinity)
+		.background(Color(red: 0.05, green: 0.05, blue: 0.12))
+		.environment(\.colorScheme, .dark)
 }
 
-#Preview("No attribution — renders nothing") {
-	WeatherIndicatorView(
-		cloudCover: 1,
-		temperature: Measurement(value: 3, unit: .celsius),
-		lightMarkURL: nil,
-		darkMarkURL: nil,
-		legalPageURL: nil
-	)
+#Preview("No conditions — renders nothing") {
+	WeatherIndicatorView(conditions: nil)
 }

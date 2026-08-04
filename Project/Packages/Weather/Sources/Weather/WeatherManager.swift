@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import Models
 import Observation
 import WeatherKit
 
