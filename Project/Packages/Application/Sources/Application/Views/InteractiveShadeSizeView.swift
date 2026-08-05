@@ -23,14 +23,10 @@ struct InteractiveShadeSizeView: View {
 	@State private var rotationAtDragStart: Angle?
 
 	var body: some View {
-		VStack(spacing: 0) {
-			Spacer()
-			shadeSizeView
-			Spacer()
-		}
-		.contentShape(Rectangle())
-		.onTapGesture(count: 2, perform: resetRotation)
-		.simultaneousGesture(rotationDrag)
+		shadeSizeView
+			.contentShape(Rectangle())
+			.onTapGesture(count: 2, perform: resetRotation)
+			.simultaneousGesture(rotationDrag)
 	}
 
 	var shadeSizeView: some View {

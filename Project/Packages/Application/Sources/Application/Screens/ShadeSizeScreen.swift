@@ -15,20 +15,14 @@ public struct ShadeSizeScreen: View {
 
 	@AppStorage(UserDefaults.Key.IsNow) private var isNow = true
 	@AppStorage(UserDefaults.Key.IsHere) private var isHere = true
-	@AppStorage(UserDefaults.Key.PickedDate) private var pickedDateInterval = Date.now.timeIntervalSince1970
+	@AppStorage(UserDefaults.Key.PickedDate) private var pickedDate = Date.now
 	@AppStorage(UserDefaults.Key.PickedLatitude) private var pickedLatitude: Double?
 	@AppStorage(UserDefaults.Key.PickedLongitude) private var pickedLongitude: Double?
 	@AppStorage(UserDefaults.Key.CompassEnabled) private var isCompassEnabled = false
 
-	/// Published by the sky, which is the only thing that knows how bright the
-	/// background under the chrome is.
 	@State private var contrastingScheme: ColorScheme = .light
-	@State private var showDatePicker = false
-	@State private var showTimePicker = false
 	@State private var showLocationPicker = false
 	@State private var userRotation: Angle
-	/// The compass reading, unwrapped so that crossing north doesn't send the
-	/// scene the long way round.
 	@State private var trackedHeading: Angle?
 	@Environment(\.location) var location
 	@Environment(\.requestLocation) var requestLocation
@@ -58,11 +52,6 @@ public struct ShadeSizeScreen: View {
 		isNow && isHere
 	}
 
-	var pickedDate: Date {
-		get { Date(timeIntervalSince1970: pickedDateInterval) }
-		nonmutating set { pickedDateInterval = newValue.timeIntervalSince1970 }
-	}
-
 	var pickedCoordinate: CLLocationCoordinate2D? {
 		get {
 			guard let pickedLatitude, let pickedLongitude else { return nil }
@@ -72,17 +61,6 @@ public struct ShadeSizeScreen: View {
 			pickedLatitude = newValue?.latitude
 			pickedLongitude = newValue?.longitude
 		}
-	}
-
-	/// Opening a picker seeds `pickedDate`, so tracking stops only once the value
-	/// actually moves. The pickers report their starting value on appear, which
-	/// would otherwise cancel "Now" just for looking.
-	var pickedDateBinding: Binding<Date> {
-		Binding(get: { pickedDate }, set: { newValue in
-			guard newValue != pickedDate else { return }
-			pickedDate = newValue
-			isNow = false
-		})
 	}
 
 	func solarPosition(at date: Date, coordinate: CLLocationCoordinate2D) -> SolarPosition {
@@ -153,53 +131,33 @@ public struct ShadeSizeScreen: View {
 				bottom: aheadPosition,
 				cloudCover: cloudCover
 			)
-			.ignoresSafeArea()
 			.animation(.easeInOut(duration: 0.3), value: position)
 			.animation(.easeInOut(duration: Self.weatherAnimationDuration), value: cloudCover)
-
 			InteractiveShadeSizeView(
 				solarPosition: position,
 				cloudCover: cloudCover,
 				heading: rotation.heading,
 				userRotation: $userRotation
 			)
-			.ignoresSafeArea()
 		}
-		.overlay(alignment: .topLeading) {
-			WeatherIndicatorView(conditions: conditions)
-				.paddingLarge()
-			.paddingMedium(.horizontal)
-			.environment(\.colorScheme, contrastingScheme)
-		}
-		.overlay(alignment: .topTrailing) {
-			compassButton
-				.paddingLarge()
-				.paddingMedium(.horizontal)
-				.environment(\.colorScheme, contrastingScheme)
+		.ignoresSafeArea()
+		.safeAreaInset(edge: .top) {
+			HStack(alignment: .top) {
+				WeatherIndicatorView(conditions: conditions)
+					.paddingLarge()
+					.paddingMedium(.horizontal)
+					.environment(\.colorScheme, contrastingScheme)
+				Spacer()
+				compassButton
+					.paddingLarge()
+					.paddingMedium(.horizontal)
+					.environment(\.colorScheme, contrastingScheme)
+			}
 		}
 		.safeAreaInset(edge: .bottom) {
-			controls(for: date)
+			ShadeControlsView(date: date, selectLocation: presentLocationPicker)
 				.environment(\.colorScheme, contrastingScheme)
 		}
-	}
-
-	func controls(for date: Date) -> some View {
-		GlassEffectContainer(spacing: .paddingMedium) {
-			VStack(alignment: .leading, spacing: .paddingMedium) {
-				HStack(spacing: .paddingMedium) {
-					hereButton
-					locationPickerButton
-				}
-				HStack(spacing: .paddingMedium) {
-					nowButton
-					datePickerButton(for: date)
-					timePickerButton(for: date)
-				}
-			}
-			.frame(maxWidth: .infinity, alignment: .leading)
-		}
-		.paddingLarge(.horizontal)
-		.paddingMedium(.vertical)
 	}
 
 	var compassButton: some View {
@@ -213,65 +171,6 @@ public struct ShadeSizeScreen: View {
 		}
 		.buttonStyle(.plain)
 		.accessibilityHint(isCompassEnabled ? "Stops following the compass" : "Turns with the compass")
-	}
-
-	var nowButton: some View {
-		Button {
-			isNow = true
-		} label: {
-			Label("Now", systemImage: "arrow.down")
-		}
-		.buttonStyle(.control(selected: isNow))
-	}
-
-	var hereButton: some View {
-		Button(action: useCurrentLocation) {
-			Label("Here", systemImage: "location.fill")
-		}
-		.buttonStyle(.control(selected: isHere))
-	}
-
-	var locationPickerButton: some View {
-		Button(action: presentLocationPicker) {
-			Label(isHere ? "Select Location" : "Selected Location", systemImage: "mappin")
-		}
-		.buttonStyle(.control(selected: !isHere))
-	}
-
-	func datePickerButton(for date: Date) -> some View {
-		Button {
-			pickedDate = date
-			showDatePicker = true
-		} label: {
-			Label(date.formatted(date: .abbreviated, time: .omitted), systemImage: "calendar")
-		}
-		.buttonStyle(.control())
-		.popover(isPresented: $showDatePicker) {
-			DatePicker("Date", selection: pickedDateBinding, displayedComponents: [.date])
-				.datePickerStyle(.graphical)
-				.labelsHidden()
-				.frame(width: 320)
-				.padding()
-				.presentationCompactAdaptation(.popover)
-		}
-	}
-
-	func timePickerButton(for date: Date) -> some View {
-		Button {
-			pickedDate = date
-			showTimePicker = true
-		} label: {
-			Label(date.formatted(date: .omitted, time: .shortened), systemImage: "clock")
-		}
-		.buttonStyle(.control())
-		.popover(isPresented: $showTimePicker) {
-			DatePicker("Time", selection: pickedDateBinding, displayedComponents: [.hourAndMinute])
-				.datePickerStyle(.wheel)
-				.labelsHidden()
-				.frame(width: 240)
-				.padding()
-				.presentationCompactAdaptation(.popover)
-		}
 	}
 
 	private func track(_: Angle?, _ newHeading: Angle?) {

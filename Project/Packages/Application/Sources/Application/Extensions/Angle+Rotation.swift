@@ -9,7 +9,6 @@ extension Angle {
 		.degrees((degrees / Self.quarterTurn.degrees).rounded() * Self.quarterTurn.degrees)
 	}
 
-	/// Folds the receiver into (-180°, 180°].
 	var wrappedToHalfTurn: Angle {
 		var wrapped = Angle.degrees(degrees.truncatingRemainder(dividingBy: Self.fullTurn.degrees))
 
@@ -22,10 +21,6 @@ extension Angle {
 		return wrapped
 	}
 
-	/// Rewrites the receiver, read as a wrapped compass reading, as the angle
-	/// reached by turning the shortest way from `previous`. Without this a compass
-	/// crossing north jumps by nearly a full turn, and the scene spins the long way
-	/// round to catch up.
 	func continuing(from previous: Angle) -> Angle {
 		previous + (self - previous).wrappedToHalfTurn
 	}
