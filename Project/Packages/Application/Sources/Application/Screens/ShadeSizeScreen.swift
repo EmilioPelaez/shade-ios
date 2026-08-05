@@ -163,6 +163,7 @@ public struct ShadeSizeScreen: View {
 				heading: rotation.heading,
 				userRotation: $userRotation
 			)
+			.ignoresSafeArea()
 		}
 		.overlay(alignment: .topLeading) {
 			WeatherIndicatorView(conditions: conditions)
