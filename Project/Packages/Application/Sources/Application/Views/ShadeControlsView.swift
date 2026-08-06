@@ -93,7 +93,10 @@ struct ShadeControlsView: View {
 		.buttonStyle(.control())
 		.popover(isPresented: $showTimePicker) {
 			DatePicker("Time", selection: pickedDateBinding, displayedComponents: [.hourAndMinute])
+				// No wheel on macOS; the default stepper field is the native fit there.
+				#if os(iOS)
 				.datePickerStyle(.wheel)
+				#endif
 				.labelsHidden()
 				.frame(width: 240)
 				.padding()
