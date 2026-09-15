@@ -10,6 +10,7 @@ struct LocationProviderViewModifier: ViewModifier {
 			.onDisappear(perform: stop)
 			.onChange(of: isHeadingEnabled, initial: true, updateHeadingUpdates)
 			.environment(\.location, locationManager.location)
+			.environment(\.locationAuthorization, locationManager.authorization)
 			.environment(\.requestLocation, RequestLocationAction(requestLocation))
 			.environment(\.heading, locationManager.heading)
 			.environment(\.enableHeading, HeadingToggle { isHeadingEnabled = true })

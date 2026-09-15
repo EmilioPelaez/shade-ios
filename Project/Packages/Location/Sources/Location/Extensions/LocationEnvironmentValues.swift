@@ -5,6 +5,10 @@ struct LocationEnvironmentKey: EnvironmentKey {
 	static let defaultValue: CLLocation? = nil
 }
 
+struct LocationAuthorizationEnvironmentKey: EnvironmentKey {
+	static let defaultValue = LocationAuthorization.notDetermined
+}
+
 struct RequestLocationEnvironmentKey: EnvironmentKey {
 	static let defaultValue = RequestLocationAction()
 }
@@ -25,6 +29,11 @@ public extension EnvironmentValues {
 	var location: CLLocation? {
 		get { self[LocationEnvironmentKey.self] }
 		set { self[LocationEnvironmentKey.self] = newValue }
+	}
+
+	var locationAuthorization: LocationAuthorization {
+		get { self[LocationAuthorizationEnvironmentKey.self] }
+		set { self[LocationAuthorizationEnvironmentKey.self] = newValue }
 	}
 
 	var requestLocation: RequestLocationAction {

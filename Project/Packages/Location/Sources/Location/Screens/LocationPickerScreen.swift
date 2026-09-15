@@ -3,8 +3,12 @@ import MapKit
 import UIToolKit
 
 public struct LocationPickerScreen: View {
-	@State private var coordinate: CLLocationCoordinate2D?
+	let initialCoordinate: CLLocationCoordinate2D?
+
+	@State private var pickedCoordinate: CLLocationCoordinate2D?
 	@State private var camera: MapCameraPosition
+
+	@Environment(\.dismiss) private var dismiss
 
 	let onDone: (LocationResult) -> Void
 
@@ -13,7 +17,7 @@ public struct LocationPickerScreen: View {
 		span: CLLocationDistance = 5_000,
 		onDone: @escaping (LocationResult) -> Void
 	) {
-		_coordinate = State(initialValue: coordinate)
+		initialCoordinate = coordinate
 		_camera = State(
 			initialValue: coordinate.map {
 				.region(
@@ -28,10 +32,14 @@ public struct LocationPickerScreen: View {
 		self.onDone = onDone
 	}
 
+	var coordinate: CLLocationCoordinate2D? {
+		pickedCoordinate ?? initialCoordinate
+	}
+
 	public var body: some View {
 		NavigationStack {
 			map
-				.navigationTitle("Location")
+				.navigationTitle("Select Location")
 				#if os(iOS)
 				.navigationBarTitleDisplayMode(.inline)
 				#endif
@@ -39,8 +47,17 @@ public struct LocationPickerScreen: View {
 					myLocationButton
 				}
 				.toolbar {
-					ToolbarItem(placement: .confirmationAction) {
-						doneButton
+					if pickedCoordinate != nil {
+						ToolbarItem(placement: .cancellationAction) {
+							closeButton
+						}
+						ToolbarItem(placement: .confirmationAction) {
+							doneButton
+						}
+					} else {
+						ToolbarItem(placement: .confirmationAction) {
+							closeButton
+						}
 					}
 				}
 		}
@@ -61,7 +78,7 @@ public struct LocationPickerScreen: View {
 			.mapStyle(.standard(pointsOfInterest: .excludingAll))
 			.onTapGesture { point in
 				guard let tapped = proxy.convert(point, from: .local) else { return }
-				coordinate = tapped
+				pickedCoordinate = tapped
 			}
 			.overlay(alignment: .top) {
 				instructions
@@ -81,12 +98,24 @@ public struct LocationPickerScreen: View {
 			.accessibilityHidden(true)
 	}
 
+	@ViewBuilder
 	var doneButton: some View {
-		Button("Done") {
-			guard let coordinate else { return }
-			onDone(.coordinates(coordinate))
+		if let pickedCoordinate {
+			Button("Done", role: .confirm) {
+				onDone(.coordinates(pickedCoordinate))
+			}
 		}
-		.disabled(coordinate == nil)
+	}
+
+	var cancelButton: some View {
+		Button("Cancel", systemImage: "xmark", role: .cancel, action: dismiss.callAsFunction)
+			.labelsHidden()
+	}
+	
+	var closeButton: some View {
+		Button("Close", systemImage: "xmark", role: .close, action: dismiss.callAsFunction)
+			.labelsHidden()
+			.buttonStyle(.plain)
 	}
 
 	var myLocationButton: some View {
@@ -94,6 +123,9 @@ public struct LocationPickerScreen: View {
 			onDone(.currentLocation)
 		} label: {
 			Label("My Location", systemImage: "location.fill")
+				.font(.title2)
+				.paddingMedium(.horizontal)
+				.paddingSmall(.vertical)
 		}
 		.buttonStyle(.glassProminent)
 		.tint(.blue)

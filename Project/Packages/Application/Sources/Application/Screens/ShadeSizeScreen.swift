@@ -11,6 +11,7 @@ import UIToolKit
 public struct ShadeSizeScreen: View {
 	static let gradientInterval: TimeInterval = 30 * 60
 	static let weatherAnimationDuration: TimeInterval = 1.5
+	static let positionAnimationDuration: TimeInterval = 0.3
 	static let headingAnimationDuration: TimeInterval = 0.25
 
 	@AppStorage(UserDefaults.Key.IsNow) private var isNow = true
@@ -25,6 +26,7 @@ public struct ShadeSizeScreen: View {
 	@State private var userRotation: Angle
 	@State private var trackedHeading: Angle?
 	@Environment(\.location) var location
+	@Environment(\.locationAuthorization) var locationAuthorization
 	@Environment(\.requestLocation) var requestLocation
 	@Environment(\.weather) var weather
 	@Environment(\.enableWeather) private var enableWeather
@@ -52,6 +54,10 @@ public struct ShadeSizeScreen: View {
 		isNow && isHere
 	}
 
+	var conditions: WeatherConditions? {
+		isWeatherRelevant ? weather : nil
+	}
+
 	var pickedCoordinate: CLLocationCoordinate2D? {
 		get {
 			guard let pickedLatitude, let pickedLongitude else { return nil }
@@ -68,15 +74,11 @@ public struct ShadeSizeScreen: View {
 	}
 
 	public var body: some View {
-		Group {
-			if let coordinate {
-				TimelineView(.everyMinute) { _ in
-					content(for: isNow ? .now : pickedDate, coordinate: coordinate)
-				}
-			} else {
-				missingLocationContent
-			}
+		ZStack {
+			content
+			controls
 		}
+		.environment(\.colorScheme, contrastingScheme)
 		.onContrastingSchemeChange { contrastingScheme = $0 }
 		.onChange(of: isWeatherRelevant, initial: true) { _, isRelevant in
 			if isRelevant {
@@ -98,6 +100,37 @@ public struct ShadeSizeScreen: View {
 		}
 	}
 
+	@ViewBuilder
+	var content: some View {
+		if let coordinate {
+			TimelineView(.everyMinute) { _ in
+				scene(for: isNow ? .now : pickedDate, coordinate: coordinate)
+			}
+			.ignoresSafeArea()
+		} else {
+			MissingLocationView(
+				authorization: locationAuthorization,
+				useCurrentLocation: useCurrentLocation
+			)
+		}
+	}
+
+	var controls: some View {
+		VStack(spacing: 0) {
+			HStack(alignment: .top) {
+				WeatherIndicatorView(conditions: conditions)
+					.paddingLarge()
+					.paddingMedium(.horizontal)
+				Spacer()
+				compassButton
+					.paddingLarge()
+					.paddingMedium(.horizontal)
+			}
+			Spacer()
+			ShadeControlsView(selectLocation: presentLocationPicker)
+		}
+	}
+
 	var locationPickerSheet: some View {
 		LocationPickerScreen(coordinate: coordinate) { result in
 			switch result {
@@ -111,18 +144,9 @@ public struct ShadeSizeScreen: View {
 		}
 	}
 
-	var missingLocationContent: some View {
-		MissingLocationView(
-			useCurrentLocation: useCurrentLocation,
-			selectLocation: presentLocationPicker
-		)
-		.frame(maxWidth: .infinity, maxHeight: .infinity)
-	}
-
-	func content(for date: Date, coordinate: CLLocationCoordinate2D) -> some View {
+	func scene(for date: Date, coordinate: CLLocationCoordinate2D) -> some View {
 		let position = solarPosition(at: date, coordinate: coordinate)
 		let aheadPosition = solarPosition(at: date + Self.gradientInterval, coordinate: coordinate)
-		let conditions = isWeatherRelevant ? weather : nil
 		let cloudCover = conditions?.cloudCover ?? 0
 
 		return ZStack {
@@ -131,7 +155,7 @@ public struct ShadeSizeScreen: View {
 				bottom: aheadPosition,
 				cloudCover: cloudCover
 			)
-			.animation(.easeInOut(duration: 0.3), value: position)
+			.animation(.easeInOut(duration: Self.positionAnimationDuration), value: position)
 			.animation(.easeInOut(duration: Self.weatherAnimationDuration), value: cloudCover)
 			InteractiveShadeSizeView(
 				solarPosition: position,
@@ -139,24 +163,6 @@ public struct ShadeSizeScreen: View {
 				heading: rotation.heading,
 				userRotation: $userRotation
 			)
-		}
-		.ignoresSafeArea()
-		.safeAreaInset(edge: .top) {
-			HStack(alignment: .top) {
-				WeatherIndicatorView(conditions: conditions)
-					.paddingLarge()
-					.paddingMedium(.horizontal)
-					.environment(\.colorScheme, contrastingScheme)
-				Spacer()
-				compassButton
-					.paddingLarge()
-					.paddingMedium(.horizontal)
-					.environment(\.colorScheme, contrastingScheme)
-			}
-		}
-		.safeAreaInset(edge: .bottom) {
-			ShadeControlsView(date: date, selectLocation: presentLocationPicker)
-				.environment(\.colorScheme, contrastingScheme)
 		}
 	}
 

@@ -22,6 +22,30 @@ struct LocationEnvironmentTests {
 	}
 
 	@Test
+	func defaultsToUndeterminedAuthorization() {
+		#expect(EnvironmentValues().locationAuthorization == .notDetermined)
+	}
+
+	@Test
+	func carriesAnInjectedAuthorization() {
+		var values = EnvironmentValues()
+		values.locationAuthorization = .denied
+
+		#expect(values.locationAuthorization == .denied)
+	}
+
+	@Test
+	func mapsCoreLocationStatuses() {
+		#expect(LocationAuthorization(.notDetermined) == .notDetermined)
+		#expect(LocationAuthorization(.denied) == .denied)
+		#expect(LocationAuthorization(.restricted) == .denied)
+		#expect(LocationAuthorization(.authorizedAlways) == .authorized)
+		#if os(iOS)
+		#expect(LocationAuthorization(.authorizedWhenInUse) == .authorized)
+		#endif
+	}
+
+	@Test
 	func defaultRequestDoesNothing() {
 		EnvironmentValues().requestLocation()
 	}

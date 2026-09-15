@@ -3,7 +3,6 @@ import Location
 import UIToolKit
 
 struct ShadeControlsView: View {
-	let date: Date
 	let selectLocation: () -> Void
 
 	@AppStorage(UserDefaults.Key.IsNow) private var isNow = true
@@ -24,6 +23,12 @@ struct ShadeControlsView: View {
 	}
 
 	var body: some View {
+		TimelineView(.everyMinute) { context in
+			controls(for: isNow ? context.date : pickedDate)
+		}
+	}
+
+	func controls(for date: Date) -> some View {
 		GlassEffectContainer(spacing: .paddingMedium) {
 			VStack(alignment: .leading, spacing: .paddingMedium) {
 				HStack(spacing: .paddingMedium) {
@@ -32,8 +37,8 @@ struct ShadeControlsView: View {
 				}
 				HStack(spacing: .paddingMedium) {
 					nowButton
-					datePickerButton
-					timePickerButton
+					datePickerButton(for: date)
+					timePickerButton(for: date)
 				}
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
@@ -65,7 +70,7 @@ struct ShadeControlsView: View {
 		.buttonStyle(.control(selected: !isHere))
 	}
 
-	var datePickerButton: some View {
+	func datePickerButton(for date: Date) -> some View {
 		Button {
 			pickedDate = date
 			showDatePicker = true
@@ -83,7 +88,7 @@ struct ShadeControlsView: View {
 		}
 	}
 
-	var timePickerButton: some View {
+	func timePickerButton(for date: Date) -> some View {
 		Button {
 			pickedDate = date
 			showTimePicker = true
@@ -111,5 +116,5 @@ struct ShadeControlsView: View {
 }
 
 #Preview {
-	ShadeControlsView(date: .now, selectLocation: {})
+	ShadeControlsView(selectLocation: {})
 }

@@ -8,6 +8,7 @@ public class LocationManager: NSObject {
 
 	public private(set) var location: CLLocation?
 	public private(set) var heading: Angle?
+	public private(set) var authorization: LocationAuthorization
 
 	let locationManager = CLLocationManager()
 
@@ -16,19 +17,19 @@ public class LocationManager: NSObject {
 	private var oneShotContinuation: CheckedContinuation<CLLocation?, Never>?
 
 	override public init() {
+		authorization = .notDetermined
+
 		super.init()
 
 		self.location = locationManager.location
+		self.authorization = LocationAuthorization(locationManager.authorizationStatus)
 
 		locationManager.delegate = self
 		locationManager.desiredAccuracy = kCLLocationAccuracyHundredMeters
 	}
 
 	public var isAuthorized: Bool {
-		switch locationManager.authorizationStatus {
-		case .authorizedWhenInUse, .authorizedAlways: true
-		default: false
-		}
+		authorization == .authorized
 	}
 
 	public func getLocation(maximumAge: TimeInterval = 300) async -> CLLocation? {
@@ -81,14 +82,8 @@ public class LocationManager: NSObject {
 	}
 
 	private func startIfAuthorized() {
-		guard isUpdating else { return }
-
-		switch locationManager.authorizationStatus {
-		case .authorizedWhenInUse, .authorizedAlways:
-			locationManager.startUpdatingLocation()
-		default:
-			break
-		}
+		guard isUpdating, isAuthorized else { return }
+		locationManager.startUpdatingLocation()
 	}
 
 	private func finishOneShot(with location: CLLocation?) {
@@ -123,8 +118,11 @@ extension LocationManager: CLLocationManagerDelegate {
 		}
 	}
 
-	nonisolated public func locationManagerDidChangeAuthorization(_: CLLocationManager) {
+	nonisolated public func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+		let authorization = LocationAuthorization(manager.authorizationStatus)
+
 		Task { @MainActor [self] in
+			self.authorization = authorization
 			self.startIfAuthorized()
 		}
 	}
