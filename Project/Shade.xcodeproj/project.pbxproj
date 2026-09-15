@@ -257,7 +257,7 @@
 				BCAA000000000000000009AA /* XCLocalSwiftPackageReference "Packages/Models" */,
 				BCAA00000000000000000CAA /* XCLocalSwiftPackageReference "Packages/Location" */,
 			);
-			preferredProjectObjectVersion = 77;
+			preferredProjectObjectVersion = 110;
 			productRefGroup = BCD198BC301F781E00582962 /* Products */;
 			projectDirPath = "";
 			projectReferences = (
