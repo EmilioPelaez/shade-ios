@@ -7,7 +7,7 @@ public struct Application: View {
 
 	public var body: some View {
 		ShadeSizeScreen()
-			.weatherProvider()
+//			.weatherProvider()
 			.locationProvider()
 			.dynamicTypeSize(...DynamicTypeSize.xxxLarge)
 	}
